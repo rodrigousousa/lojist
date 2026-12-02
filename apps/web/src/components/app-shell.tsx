@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { BarChart3, Building2, Car, ClipboardCheck, History, KeyRound, LogOut, Menu, Percent, Plus, Store, Users, X, type LucideIcon } from 'lucide-react';
+import { BadgeDollarSign, BarChart3, Building2, Car, ClipboardCheck, Coins, Contact, Handshake, History, KeyRound, Landmark, LogOut, Menu, Percent, Plus, Store, Users, X, type LucideIcon } from 'lucide-react';
 import { PERMISSIONS, type Permission } from '@lojist/shared';
 import { useAuth } from '@/lib/auth';
 import { ThemeToggle } from '@/lib/theme';
@@ -22,10 +22,15 @@ const MAIN: NavItem[] = [
   { href: '/painel', label: 'Painel', icon: BarChart3, permission: PERMISSIONS.DASHBOARD_VIEW },
   { href: '/avaliacoes', label: 'Avaliações', icon: ClipboardCheck, permission: PERMISSIONS.EVALUATIONS_CREATE },
   { href: '/estoque', label: 'Estoque', icon: Car, permission: PERMISSIONS.INVENTORY_VIEW },
+  { href: '/vendas', label: 'Vendas', icon: Handshake, permission: PERMISSIONS.SALES_CREATE },
+  { href: '/clientes', label: 'Clientes', icon: Contact, permission: PERMISSIONS.CUSTOMERS_VIEW },
+  { href: '/financeiro', label: 'Financeiro', icon: Landmark, permission: PERMISSIONS.FINANCE_VIEW },
+  { href: '/comissoes', label: 'Comissões', icon: Coins },
 ];
 
 const SETTINGS: NavItem[] = [
   { href: '/configuracoes/politica', label: 'Política de compra', icon: Percent, permission: PERMISSIONS.POLICY_VIEW },
+  { href: '/configuracoes/comissoes', label: 'Regras de comissão', icon: BadgeDollarSign, permission: PERMISSIONS.COMMISSIONS_MANAGE },
   { href: '/configuracoes/usuarios', label: 'Usuários', icon: Users, permission: PERMISSIONS.USERS_VIEW },
   { href: '/configuracoes/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: PERMISSIONS.ROLES_MANAGE },
   { href: '/configuracoes/filiais', label: 'Filiais', icon: Store, permission: PERMISSIONS.BRANCHES_MANAGE },

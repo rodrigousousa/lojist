@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { use, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRightLeft, Camera, ClipboardCheck, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Camera, ClipboardCheck, Handshake, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FUEL_LABELS, PERMISSIONS, TRANSMISSION_LABELS, VEHICLE_STATUS_LABELS, formatCents, formatPlate, type FuelType, type Transmission, type VehicleStatus } from '@lojist/shared';
 import { api, apiBlobUrl, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import type { Vehicle } from '@/lib/types';
 import { Button, Card, CardHeader, Field, Input, Notice, PageHeader, Select, Spinner } from '@/components/ui';
-import { ResultBadge, StatusBadge, formatDate } from '@/components/domain';
+import { EntryStatusBadge, MoneyInput, ResultBadge, StatusBadge, formatDate, formatDay, todayInput } from '@/components/domain';
+import { Modal } from '@/components/modal';
 import { VehicleForm } from '@/components/vehicle-form';
 
 function Item({ label, value }: { label: string; value: React.ReactNode }) {
@@ -24,11 +25,14 @@ function Item({ label, value }: { label: string; value: React.ReactNode }) {
 function eventText(e: { type: string; data: any }, branchName: (id: string) => string) {
   switch (e.type) {
     case 'created':
+      if (e.data?.source === 'trade_in') return `Entrada no estoque como troca na venda nº ${e.data.saleNumber}`;
       return e.data?.source === 'evaluation' ? `Entrada no estoque a partir de avaliação${e.data.outsidePolicy ? ' (exceção à política autorizada)' : ''}` : 'Veículo cadastrado';
     case 'status_change':
-      return `Status: ${VEHICLE_STATUS_LABELS[e.data.from as VehicleStatus]} → ${VEHICLE_STATUS_LABELS[e.data.to as VehicleStatus]}`;
+      return `Status: ${e.data.from ? `${VEHICLE_STATUS_LABELS[e.data.from as VehicleStatus]} → ` : ''}${VEHICLE_STATUS_LABELS[e.data.to as VehicleStatus]}${e.data.saleNumber ? ` (venda nº ${e.data.saleNumber})` : ''}${e.data.reason ? ` — ${e.data.reason}` : ''}`;
     case 'price_change':
       return `Preço anunciado: ${formatCents(e.data.from)} → ${formatCents(e.data.to)}`;
+    case 'expense':
+      return `Despesa lançada: ${e.data.description} (${formatCents(e.data.amountCents)})`;
     case 'transfer':
       return `Transferido de ${branchName(e.data.from)} para ${branchName(e.data.to)}${e.data.reason ? ` — ${e.data.reason}` : ''}`;
     default:
@@ -69,7 +73,13 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
             <span>{v.branch?.name} · entrada em {formatDate(v.entryDate)}</span>
           </span>
         }
-        actions={can(PERMISSIONS.INVENTORY_MANAGE) && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>}
+        actions={
+          <>
+            {can(PERMISSIONS.INVENTORY_MANAGE) && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>}
+            {can(PERMISSIONS.SALES_CREATE) && !['SOLD', 'WRITTEN_OFF'].includes(v.status) && <Link href={`/vendas/nova?vehicleId=${v.id}`}><Button><Handshake className="size-4" /> Vender</Button></Link>}
+            {v.sale && <Link href={`/vendas/${v.sale.id}`}><Button variant="secondary">Venda #{v.sale.number}</Button></Link>}
+          </>
+        }
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -114,8 +124,18 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
               <div className="flex justify-between py-2.5 text-sm"><dt className="text-muted">FIPE de referência</dt><dd className="tabular">{formatCents(v.fipeValueCents)}</dd></div>
               {v.fipeReferenceMonth && <div className="flex justify-between py-2.5 text-sm"><dt className="text-muted">Referência FIPE</dt><dd>{v.fipeReferenceMonth}{v.fipeCode && <span className="ml-1 font-mono text-xs text-muted">{v.fipeCode}</span>}</dd></div>}
               {seeCosts && <div className="flex justify-between py-2.5 text-sm"><dt className="text-muted">Valor de aquisição</dt><dd className="tabular">{formatCents(v.acquisitionCents)}</dd></div>}
+              {v.costs && (
+                <>
+                  <div className="flex justify-between py-2.5 text-sm"><dt className="text-muted">Despesas lançadas</dt><dd className="tabular">{formatCents(v.costs.expensesCents)}</dd></div>
+                  <div className="flex justify-between py-2.5 text-sm"><dt className="font-medium">Custo total</dt><dd className="tabular font-semibold">{formatCents(v.costs.totalCostCents)}</dd></div>
+                  {v.costs.expectedMarginCents !== null && (
+                    <div className="flex justify-between py-2.5 text-sm"><dt className="text-muted">Margem esperada</dt><dd className={`tabular font-medium ${v.costs.expectedMarginCents >= 0 ? 'text-ok' : 'text-bad'}`}>{formatCents(v.costs.expectedMarginCents)}</dd></div>
+                  )}
+                </>
+              )}
             </dl>
           </Card>
+          {v.costs && <ExpensesCard vehicle={v} canAdd={can(PERMISSIONS.INVENTORY_MANAGE)} onChange={reload} />}
           {v.evaluation && (
             <Card className="p-5">
               <div className="flex items-start justify-between gap-2">
@@ -249,5 +269,76 @@ function Photos({ vehicle, canManage, onChange }: { vehicle: Vehicle; canManage:
         </div>
       )}
     </Card>
+  );
+}
+
+function ExpensesCard({ vehicle, canAdd, onChange }: { vehicle: Vehicle; canAdd: boolean; onChange: () => void }) {
+  const [open, setOpen] = useState(false);
+  const expenses = vehicle.costs?.expenses ?? [];
+  return (
+    <Card>
+      <CardHeader
+        title="Despesas do veículo"
+        description="Preparação, documentação, peças — entram no custo e no lucro da venda."
+        action={canAdd && <Button size="sm" variant="secondary" onClick={() => setOpen(true)}><Plus className="size-3.5" /> Lançar</Button>}
+      />
+      {expenses.length === 0 ? (
+        <p className="p-5 text-sm text-muted">Nenhuma despesa lançada.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {expenses.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+              <div className="min-w-0">
+                <p className="truncate">{e.description.split(' — ')[0]}</p>
+                <p className="text-xs text-muted">{formatDay(e.dueDate)}{e.counterparty && ` · ${e.counterparty}`}</p>
+              </div>
+              <div className="flex items-center gap-2"><span className="tabular">{formatCents(e.amountCents)}</span><EntryStatusBadge status={e.status} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Modal open={open} onClose={() => setOpen(false)} title="Lançar despesa do veículo">
+        {open && <ExpenseForm vehicleId={vehicle.id} onDone={() => { setOpen(false); onChange(); }} />}
+      </Modal>
+    </Card>
+  );
+}
+
+function ExpenseForm({ vehicleId, onDone }: { vehicleId: string; onDone: () => void }) {
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState<number | null>(null);
+  const [dueDate, setDueDate] = useState(todayInput());
+  const [counterparty, setCounterparty] = useState('');
+  const [paid, setPaid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/vehicles/${vehicleId}/expenses`, { method: 'POST', json: { description, amountCents: amount ?? 0, dueDate, counterparty, paid } });
+      onDone();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-4">
+      {error && <Notice tone="bad">{error}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        {['Lavagem', 'Polimento', 'Funilaria e pintura', 'Mecânica', 'Pneus', 'Revisão', 'Documentação'].map((t) => (
+          <button key={t} type="button" onClick={() => setDescription(t)} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-surface-2">{t}</button>
+        ))}
+      </div>
+      <Field label="Descrição"><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Valor"><MoneyInput value={amount} onChange={setAmount} /></Field>
+        <Field label="Vencimento"><Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
+      </div>
+      <Field label="Fornecedor / oficina"><Input value={counterparty} onChange={(e) => setCounterparty(e.target.value)} /></Field>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Já pago</label>
+      <div className="flex justify-end"><Button onClick={go} loading={busy}>Lançar despesa</Button></div>
+    </div>
   );
 }

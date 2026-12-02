@@ -12,6 +12,7 @@ import type { Evaluation } from '@/lib/types';
 import { Button, Card, CardHeader, Field, Notice, PageHeader, Select, Spinner } from '@/components/ui';
 import { MoneyInput, ResultBadge, SourceBadge, formatDate, policyLabel, vehicleTitle } from '@/components/domain';
 import { EvaluationResultPanel } from '@/components/evaluation-result';
+import { PayableFields, defaultPayable, payablePayload } from '@/components/payable-fields';
 
 function Item({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -83,6 +84,7 @@ export default function EvaluationDetailPage({ params }: { params: Promise<{ id:
               <Item label="Regra" value={policyLabel(policy)} />
               <Item label="Preço máximo" value={<span className="tabular">{formatCents(e.maxPurchasePriceCents)}</span>} />
             </dl>
+            {e.sellerName && <div className="border-t border-border px-5 py-4 text-sm"><p className="text-xs text-muted">Vendedor do veículo</p><p className="mt-1">{e.sellerName}{e.sellerPhone && ` · ${e.sellerPhone}`}{e.sellerDocument && ` · ${e.sellerDocument}`}</p></div>}
             {e.notes && <div className="border-t border-border px-5 py-4 text-sm"><p className="text-xs text-muted">Observações</p><p className="mt-1 whitespace-pre-wrap">{e.notes}</p></div>}
           </Card>
         </div>
@@ -109,7 +111,8 @@ function ConvertCard({ evaluation: e, canAuthorizeOutside }: { evaluation: Evalu
   const [branchId, setBranchId] = useState(e.branchId ?? branches[0]?.id ?? '');
   const [acquisition, setAcquisition] = useState<number | null>(e.negotiatedPriceCents ?? e.askingPriceCents);
   const [listPrice, setListPrice] = useState<number | null>(null);
-  const [status, setStatus] = useState<VehicleStatus>('NEGOTIATING');
+  const [status, setStatus] = useState<VehicleStatus>('PREPARING');
+  const [payable, setPayable] = useState(defaultPayable(e.sellerName ?? ''));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const outside = e.result === 'OUTSIDE_POLICY';
@@ -122,7 +125,7 @@ function ConvertCard({ evaluation: e, canAuthorizeOutside }: { evaluation: Evalu
     setSaving(true);
     setError(null);
     try {
-      const v = await api<{ id: string }>(`/evaluations/${e.id}/convert`, { method: 'POST', json: { branchId, acquisitionCents: acquisition, listPriceCents: listPrice, status } });
+      const v = await api<{ id: string }>(`/evaluations/${e.id}/convert`, { method: 'POST', json: { branchId, acquisitionCents: acquisition, listPriceCents: listPrice, status, payable: payablePayload(payable) } });
       router.push(`/estoque/${v.id}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -148,6 +151,7 @@ function ConvertCard({ evaluation: e, canAuthorizeOutside }: { evaluation: Evalu
             {VEHICLE_STATUSES.filter((s) => s !== 'SOLD' && s !== 'WRITTEN_OFF').map((s) => <option key={s} value={s}>{VEHICLE_STATUS_LABELS[s]}</option>)}
           </Select>
         </Field>
+        <PayableFields value={payable} onChange={setPayable} />
         <Button className="w-full" onClick={convert} loading={saving} variant={outside ? 'danger' : 'primary'}>
           <Car className="size-4" /> {outside ? 'Autorizar e cadastrar' : 'Cadastrar no estoque'}
         </Button>

@@ -11,12 +11,17 @@ O diferencial do produto é a **avaliação inteligente de compra**: identifica�
 | Fundação, autenticação e multiempresa | ✅ Entregue |
 | Empresas, usuários, funções e permissões, filiais | ✅ Entregue |
 | Plataforma (Super Admin): planos, empresas, assinatura | ✅ Entregue (sem cobrança automática) |
-| Avaliação de veículos (placa, FIPE, política) | ✅ Entregue (consulta por placa e OCR aguardam fornecedor) |
+| Avaliação de veículos (placa por foto/digitação, FIPE, política) | ✅ Entregue (dados do veículo pela placa aguardam fornecedor) |
 | Política de compra versionada | ✅ Entregue |
 | Estoque (filtros, fotos, histórico, transferência) | ✅ Entregue |
-| Dashboard | 🟡 Indicadores de estoque e avaliações |
+| Compra integrada (avaliação → estoque → conta a pagar) | ✅ Entregue |
+| Vendas (proposta, troca, financiamento, conclusão, cancelamento) | ✅ Entregue |
+| Financeiro (contas, parcelas, baixa, fluxo de caixa) | ✅ Entregue |
+| Comissões (regras, cálculo automático, pagamento) | ✅ Entregue |
+| Clientes | 🟡 Cadastro (funil de CRM na próxima etapa) |
+| Dashboard | ✅ Vendas, lucro, contas, ranking, estoque e avaliações |
 | Auditoria | ✅ Entregue |
-| Clientes e CRM, Vendas, Financeiro, Preparação | ⏳ Próximas etapas |
+| CRM (funil, interações), documentos/contratos, ordens de serviço | ⏳ Próximas etapas |
 | Aplicativo mobile (Expo) | ⏳ Web já é responsiva; API pronta para mobile |
 
 Detalhes em [`docs/ROADMAP.md`](docs/ROADMAP.md).

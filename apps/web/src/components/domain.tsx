@@ -87,3 +87,42 @@ export function formatDate(iso: string | Date | null | undefined, withTime = fal
 export function vehicleTitle(v: { brand?: string | null; model?: string | null; version?: string | null }) {
   return [v.brand, v.model].filter(Boolean).join(' ') || 'Veículo não identificado';
 }
+
+/** Data de hoje no formato do campo <input type="date"> (horário local). */
+export function todayInput(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Datas "somente dia" vindas da API (meia-noite UTC) exibidas sem deslocar o fuso. */
+export function formatDay(iso: string | null | undefined) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export function formatDocument(doc: string | null | undefined) {
+  if (!doc) return '—';
+  if (doc.length === 11) return doc.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  if (doc.length === 14) return doc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  return doc;
+}
+
+export function formatPhone(p: string | null | undefined) {
+  if (!p) return '—';
+  if (p.length === 11) return p.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+  if (p.length === 10) return p.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+  return p;
+}
+
+export function SaleStatusBadge({ status }: { status: 'PROPOSAL' | 'COMPLETED' | 'CANCELED' }) {
+  const tone = status === 'COMPLETED' ? 'ok' : status === 'PROPOSAL' ? 'brand' : 'neutral';
+  const label = status === 'COMPLETED' ? 'Concluída' : status === 'PROPOSAL' ? 'Proposta' : 'Cancelada';
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+export function EntryStatusBadge({ status, overdue }: { status: 'OPEN' | 'PAID' | 'CANCELED'; overdue?: boolean }) {
+  if (status === 'PAID') return <Badge tone="ok">Pago</Badge>;
+  if (status === 'CANCELED') return <Badge>Cancelado</Badge>;
+  return overdue ? <Badge tone="bad">Vencido</Badge> : <Badge tone="warn">Em aberto</Badge>;
+}

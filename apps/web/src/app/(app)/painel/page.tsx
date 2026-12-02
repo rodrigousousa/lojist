@@ -9,6 +9,13 @@ import { Button, Card, CardHeader, EmptyState, Notice, PageHeader, Spinner, Stat
 import { ResultBadge, formatDate, vehicleTitle } from '@/components/domain';
 
 interface Summary {
+  sales: {
+    scope: 'all' | 'own';
+    thisMonth: { count: number; revenueCents: number; grossProfitCents: number | null };
+    months: { month: string; count: number; revenueCents: number; grossProfitCents: number | null }[];
+    ranking: { sellerId: string; sellerName: string; count: number; revenueCents: number }[];
+  };
+  finance: null | { receivableOpen: { amountCents: number; count: number }; receivableOverdue: { amountCents: number; count: number }; payableOpen: { amountCents: number; count: number }; payableOverdue: { amountCents: number; count: number } };
   inventory: {
     inStock: number; available: number; byStatus: Partial<Record<VehicleStatus, number>>;
     listValueCents: number; fipeValueCents: number; acquisitionValueCents: number | null; soldThisMonth: number;
@@ -88,10 +95,42 @@ export default function DashboardPage() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Veículos em estoque" value={data.inventory.inStock} hint={`${data.inventory.available} disponíveis para venda`} />
-            <Stat label="Valor anunciado do estoque" value={formatCents(data.inventory.listValueCents)} hint={data.inventory.acquisitionValueCents !== null ? `Custo de aquisição: ${formatCents(data.inventory.acquisitionValueCents)}` : 'Soma dos preços anunciados'} />
-            <Stat label="Vendidos no mês" value={data.inventory.soldThisMonth} hint="Veículos marcados como vendidos" />
-            <Stat label="Avaliações no mês" value={data.evaluations.thisMonth} hint={`${data.evaluations.total} no total`} />
+            <Stat label={data.sales.scope === 'own' ? 'Minhas vendas no mês' : 'Vendas no mês'} value={data.sales.thisMonth.count} hint={formatCents(data.sales.thisMonth.revenueCents)} />
+            {data.sales.thisMonth.grossProfitCents !== null ? (
+              <Stat label="Lucro bruto no mês" value={formatCents(data.sales.thisMonth.grossProfitCents)} tone={data.sales.thisMonth.grossProfitCents < 0 ? 'bad' : undefined} hint="Preço − aquisição − despesas" />
+            ) : (
+              <Stat label="Avaliações no mês" value={data.evaluations.thisMonth} hint={`${data.evaluations.total} no total`} />
+            )}
+            <Stat label="Veículos em estoque" value={data.inventory.inStock} hint={`${data.inventory.available} disponíveis · ${formatCents(data.inventory.listValueCents)} anunciados`} />
+            {data.finance ? (
+              <Stat label="A receber / a pagar" value={<span className="text-lg">{formatCents(data.finance.receivableOpen.amountCents)} <span className="text-muted">/</span> {formatCents(data.finance.payableOpen.amountCents)}</span>} tone={data.finance.receivableOverdue.count + data.finance.payableOverdue.count > 0 ? 'warn' : undefined} hint={data.finance.receivableOverdue.count + data.finance.payableOverdue.count > 0 ? `${data.finance.receivableOverdue.count + data.finance.payableOverdue.count} conta(s) vencida(s)` : 'Nenhuma conta vencida'} />
+            ) : (
+              <Stat label="Avaliações no mês" value={data.evaluations.thisMonth} hint={`${data.evaluations.total} no total`} />
+            )}
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Card>
+              <CardHeader title={data.sales.scope === 'own' ? 'Minhas vendas por mês' : 'Faturamento com vendas por mês'} description="Vendas concluídas nos últimos 6 meses." />
+              <div className="p-5"><SalesBars months={data.sales.months} /></div>
+            </Card>
+            {data.sales.scope === 'all' && (
+              <Card>
+                <CardHeader title="Vendedores no mês" />
+                {data.sales.ranking.length === 0 ? <p className="p-5 text-sm text-muted">Nenhuma venda concluída no mês.</p> : (
+                  <ol className="divide-y divide-border">
+                    {data.sales.ranking.map((r, i) => (
+                      <li key={r.sellerId} className="flex items-center gap-3 px-5 py-2.5 text-sm">
+                        <span className="w-5 text-muted">{i + 1}º</span>
+                        <span className="flex-1 truncate font-medium">{r.sellerName}</span>
+                        <span className="text-muted">{r.count} venda(s)</span>
+                        <span className="tabular w-28 text-right">{formatCents(r.revenueCents)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Card>
+            )}
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -132,5 +171,34 @@ export default function DashboardPage() {
         </div>
       )}
     </>
+  );
+}
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** Barras verticais de faturamento mensal (série única: sem legenda, o título nomeia). */
+function SalesBars({ months }: { months: Summary['sales']['months'] }) {
+  const max = Math.max(1, ...months.map((m) => m.revenueCents));
+  return (
+    <div>
+      <div className="flex h-44 items-end gap-3 border-b border-border">
+        {months.map((m) => (
+          <div key={m.month} className="group relative flex h-full flex-1 flex-col justify-end">
+            <div className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2 py-1 text-xs whitespace-nowrap shadow group-hover:block">
+              {m.count} venda(s) · {formatCents(m.revenueCents)}{m.grossProfitCents !== null && <> · lucro {formatCents(m.grossProfitCents)}</>}
+            </div>
+            {m.revenueCents > 0 && <div className="rounded-t bg-brand" style={{ height: `${(m.revenueCents / max) * 100}%` }} />}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-3">
+        {months.map((m) => (
+          <div key={m.month} className="flex-1 text-center text-xs text-muted">
+            {MONTHS[Number(m.month.slice(5, 7)) - 1]}
+            <span className="tabular block text-fg">{m.count}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

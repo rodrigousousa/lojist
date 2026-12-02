@@ -110,6 +110,13 @@ export interface Vehicle {
   photos?: { id: string; position: number }[];
   events?: { id: string; type: string; data: any; userName: string; createdAt: string }[];
   evaluation?: { id: string; result: string; maxPurchasePriceCents: number | null; policyVersion: number | null; createdAt: string; userName: string } | null;
+  costs?: {
+    expenses: { id: string; description: string; amountCents: number; dueDate: string; status: 'OPEN' | 'PAID' | 'CANCELED'; counterparty: string | null }[];
+    expensesCents: number;
+    totalCostCents: number;
+    expectedMarginCents: number | null;
+  } | null;
+  sale?: { id: string; number: number; completedAt: string } | null;
 }
 
 export interface Paged<T> {
@@ -117,4 +124,97 @@ export interface Paged<T> {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  document: string | null;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  notes: string | null;
+  createdAt: string;
+  _count?: { sales: number };
+}
+
+export interface SalePayment {
+  id?: string;
+  method: import('@lojist/shared').PaymentMethod;
+  amountCents: number;
+  dueDate: string | null;
+  installments: number;
+  received: boolean;
+  institution: string | null;
+  notes: string | null;
+  tradeInEvaluationId: string | null;
+  tradeInVehicle?: { id: string; brand: string; model: string; plate: string | null } | null;
+}
+
+export interface TradeInOption {
+  id: string;
+  plate: string | null;
+  brand: string | null;
+  model: string | null;
+  yearModel: number | null;
+  result: 'WITHIN_POLICY' | 'OUTSIDE_POLICY' | 'PENDING';
+  fipeValueCents: number | null;
+  negotiatedPriceCents: number | null;
+  askingPriceCents: number | null;
+}
+
+export interface Sale {
+  id: string;
+  number: number;
+  status: import('@lojist/shared').SaleStatus;
+  branch: { id: string; name: string };
+  vehicleId: string;
+  vehicle: { id: string; brand: string; model: string; version: string | null; yearModel: number | null; plate: string | null; status: import('@lojist/shared').VehicleStatus; listPriceCents: number | null; acquisitionCents: number | null; fipeValueCents: number | null };
+  customerId: string | null;
+  customer: Customer | null;
+  sellerId: string;
+  sellerName: string;
+  priceCents: number;
+  notes: string | null;
+  acquisitionCents: number | null;
+  expensesCents: number | null;
+  grossProfitCents: number | null;
+  createdByName: string;
+  createdAt: string;
+  completedAt: string | null;
+  canceledAt: string | null;
+  cancelReason: string | null;
+  payments: SalePayment[];
+  financialEntries: { id: string; type: 'RECEIVABLE' | 'PAYABLE'; description: string; amountCents: number; dueDate: string; status: 'OPEN' | 'PAID' | 'CANCELED'; paidAt: string | null }[];
+  commissions: { id: string; userId: string; userName: string; type: string; valueBps: number | null; valueCents: number | null; baseCents: number; amountCents: number; status: 'PENDING' | 'PAID' | 'CANCELED' }[];
+  tradeInEvaluations: TradeInOption[];
+}
+
+export interface FinancialEntry {
+  id: string;
+  type: 'RECEIVABLE' | 'PAYABLE';
+  description: string;
+  counterparty: string | null;
+  costCenter: string | null;
+  amountCents: number;
+  dueDate: string;
+  status: 'OPEN' | 'PAID' | 'CANCELED';
+  paidAt: string | null;
+  paidAmountCents: number | null;
+  paymentMethod: string | null;
+  installmentNumber: number;
+  installmentTotal: number;
+  overdue: boolean;
+  category: { id: string; name: string };
+  branch: { id: string; name: string } | null;
+  vehicle: { id: string; brand: string; model: string; plate: string | null } | null;
+  sale: { id: string; number: number } | null;
+}
+
+export interface FinancialCategory {
+  id: string;
+  key: string | null;
+  name: string;
+  type: 'RECEIVABLE' | 'PAYABLE';
+  isSystem: boolean;
 }

@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import type { Vehicle } from '@/lib/types';
 import { Button, Card, CardHeader, Field, Input, Notice, Select, Textarea } from './ui';
 import { MoneyInput } from './domain';
+import { PayableFields, defaultPayable, payablePayload } from './payable-fields';
 
 const int = (s: string) => (s.trim() ? Number(s.replace(/\D/g, '')) || null : null);
 
@@ -36,6 +37,7 @@ export function VehicleForm({ existing, onSaved, onCancel }: { existing?: Vehicl
   const [acquisition, setAcquisition] = useState<number | null>(existing?.acquisitionCents ?? null);
   const [fipeValue, setFipeValue] = useState<number | null>(existing?.fipeValueCents ?? null);
   const [listPrice, setListPrice] = useState<number | null>(existing?.listPriceCents ?? null);
+  const [payable, setPayable] = useState({ ...defaultPayable(), enabled: false });
   const [error, setError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -56,7 +58,7 @@ export function VehicleForm({ existing, onSaved, onCancel }: { existing?: Vehicl
     try {
       const v = existing
         ? await api<Vehicle>(`/vehicles/${existing.id}`, { method: 'PATCH', json: payload })
-        : await api<Vehicle>('/vehicles', { method: 'POST', json: { ...payload, branchId: f.branchId } });
+        : await api<Vehicle>('/vehicles', { method: 'POST', json: { ...payload, branchId: f.branchId, payable: seeCosts && acquisition ? payablePayload(payable) : null } });
       onSaved(v);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, errorMessage(err)));
@@ -116,6 +118,7 @@ export function VehicleForm({ existing, onSaved, onCancel }: { existing?: Vehicl
           <Field label="Código FIPE"><Input value={f.fipeCode} onChange={set('fipeCode')} className="font-mono" /></Field>
           <Field label="Referência FIPE"><Input value={f.fipeReferenceMonth} onChange={set('fipeReferenceMonth')} placeholder="ex.: dezembro de 2026" /></Field>
           <Field label="Observações" className="sm:col-span-2 lg:col-span-3"><Textarea value={f.notes} onChange={set('notes')} /></Field>
+          {!existing && seeCosts && !!acquisition && <div className="sm:col-span-2 lg:col-span-3"><PayableFields value={payable} onChange={setPayable} /></div>}
         </div>
       </Card>
       <div className="flex gap-2">
