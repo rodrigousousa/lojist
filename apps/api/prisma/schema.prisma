@@ -1,0 +1,393 @@
+// Lojist — schema do banco de dados
+//
+// Convenções:
+// - Toda tabela de dados de uma concessionária possui `companyId` (tenant).
+//   O isolamento é aplicado automaticamente pela camada TenantPrisma da API.
+// - Valores monetários em centavos (Int). Percentuais em pontos-base (1% = 100).
+// - Registros sensíveis (política de compra, avaliações) são preservados
+//   para auditoria; políticas nunca são alteradas, apenas versionadas.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ======================================================================
+// Plataforma SaaS (gestão global da Ralyze Tech)
+// ======================================================================
+
+enum PlatformRole {
+  NONE
+  SUPER_ADMIN
+}
+
+enum CompanyStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELED
+}
+
+model Plan {
+  id                     String    @id @default(cuid())
+  code                   String    @unique
+  name                   String
+  priceCents             Int
+  maxUsers               Int
+  maxBranches            Int
+  maxEvaluationsPerMonth Int?
+  trialDays              Int       @default(14)
+  isActive               Boolean   @default(true)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  companies              Company[]
+}
+
+model Company {
+  id           String        @id @default(cuid())
+  name         String
+  tradeName    String?
+  document     String?       // CNPJ
+  phone        String?
+  email        String?
+  status       CompanyStatus @default(TRIAL)
+  planId       String
+  plan         Plan          @relation(fields: [planId], references: [id])
+  trialEndsAt  DateTime?
+  currentPeriodEnd DateTime?
+  statusReason String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  branches         Branch[]
+  roles            Role[]
+  users            User[]
+  policies         PurchasePolicy[]
+  evaluations      VehicleEvaluation[]
+  vehicles         Vehicle[]
+  auditLogs        AuditLog[]
+  plateLookups     PlateLookup[]
+}
+
+// ======================================================================
+// Identidade, acesso e filiais
+// ======================================================================
+
+model Branch {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  city      String?
+  state     String?
+  address   String?
+  phone     String?
+  isMain    Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userAccess  UserBranch[]
+  vehicles    Vehicle[]
+  evaluations VehicleEvaluation[]
+
+  @@index([companyId])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  key         String?  // funções do sistema: admin, gerente, vendedor, financeiro
+  name        String
+  description String?
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@unique([companyId, key])
+  @@unique([companyId, name])
+  @@index([companyId])
+}
+
+model User {
+  id           String       @id @default(cuid())
+  companyId    String?      // nulo apenas para usuários da plataforma (SUPER_ADMIN)
+  company      Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  roleId       String?
+  role         Role?        @relation(fields: [roleId], references: [id])
+  platformRole PlatformRole @default(NONE)
+  name         String
+  email        String       @unique
+  passwordHash String
+  isActive     Boolean      @default(true)
+  allBranches  Boolean      @default(false)
+  lastLoginAt  DateTime?
+  failedLogins Int          @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  branches      UserBranch[]
+  refreshTokens RefreshToken[]
+
+  @@index([companyId])
+}
+
+model UserBranch {
+  userId    String
+  branchId  String
+  companyId String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch    Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([companyId])
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  familyId   String    // rotação: reutilização de token revoga a família inteira
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ip         String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String?
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId     String?
+  userName   String?  // preservado mesmo se o usuário for removido
+  action     String   // ex.: policy.update, vehicle.price_change
+  entity     String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([companyId, entity, entityId])
+}
+
+// ======================================================================
+// Política de compra (versionada, nunca editada)
+// ======================================================================
+
+enum MarginType {
+  FIXED
+  PERCENT
+}
+
+model PurchasePolicy {
+  id               String     @id @default(cuid())
+  companyId        String
+  company          Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  version          Int
+  marginType       MarginType
+  minDiscountCents Int?
+  minDiscountBps   Int?
+  notes            String?
+  isCurrent        Boolean    @default(true)
+  createdById      String
+  createdByName    String
+  createdAt        DateTime   @default(now())
+  supersededAt     DateTime?
+  evaluations      VehicleEvaluation[]
+
+  @@unique([companyId, version])
+  @@index([companyId, isCurrent])
+}
+
+// ======================================================================
+// Avaliação de veículos
+// ======================================================================
+
+enum EvaluationResult {
+  WITHIN_POLICY
+  OUTSIDE_POLICY
+  PENDING
+}
+
+enum DataSource {
+  PROVIDER
+  MANUAL
+}
+
+/// Registro de cada consulta de placa a um fornecedor externo (rastreabilidade e custos).
+model PlateLookup {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  plate       String
+  provider    String
+  success     Boolean
+  errorCode   String?
+  response    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+model VehicleEvaluation {
+  id        String  @id @default(cuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId  String?
+  branch    Branch? @relation(fields: [branchId], references: [id])
+  userId    String
+  userName  String
+
+  plate             String?
+  vehicleDataSource DataSource @default(MANUAL)
+  plateLookupId     String?
+  brand             String?
+  model             String?
+  version           String?
+  yearManufacture   Int?
+  yearModel         Int?
+  engine            String?
+  fuel              String?
+  transmission      String?
+  color             String?
+  mileage           Int?
+
+  vehicleType        String      @default("cars")
+  fipeCode           String?
+  fipeBrand          String?
+  fipeModel          String?
+  fipeYearModel      String?
+  fipeFuel           String?
+  fipeValueCents     Int?
+  fipeReferenceMonth String?
+  fipeSource         DataSource?
+
+  // Fotografia da política vigente no momento da avaliação
+  policyId               String?
+  policy                 PurchasePolicy? @relation(fields: [policyId], references: [id])
+  policyVersion          Int?
+  policyMarginType       MarginType?
+  policyMinDiscountCents Int?
+  policyMinDiscountBps   Int?
+
+  askingPriceCents      Int?
+  negotiatedPriceCents  Int?
+  maxPurchasePriceCents Int?
+  result                EvaluationResult @default(PENDING)
+  notes                 String?
+
+  vehicleId String?  @unique
+  vehicle   Vehicle? @relation(fields: [vehicleId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, createdAt])
+  @@index([companyId, result])
+  @@index([companyId, plate])
+}
+
+// ======================================================================
+// Estoque
+// ======================================================================
+
+enum VehicleStatus {
+  NEGOTIATING
+  AWAITING_DOCUMENTS
+  PREPARING
+  AVAILABLE
+  RESERVED
+  SOLD
+  WRITTEN_OFF
+}
+
+model Vehicle {
+  id        String  @id @default(cuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId  String
+  branch    Branch  @relation(fields: [branchId], references: [id])
+
+  plate           String?
+  vin             String?
+  renavam         String?
+  brand           String
+  model           String
+  version         String?
+  yearManufacture Int?
+  yearModel       Int?
+  mileage         Int?
+  color           String?
+  fuel            String?
+  transmission    String?
+  engine          String?
+
+  acquisitionCents   Int?
+  fipeValueCents     Int?
+  fipeCode           String?
+  fipeReferenceMonth String?
+  listPriceCents     Int?
+
+  entryDate     DateTime      @default(now())
+  status        VehicleStatus @default(AVAILABLE)
+  notes         String?
+  createdById   String
+  createdByName String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  evaluation VehicleEvaluation?
+  photos     VehiclePhoto[]
+  events     VehicleEvent[]
+
+  @@index([companyId, status])
+  @@index([companyId, branchId])
+  @@index([companyId, brand])
+  @@index([companyId, plate])
+}
+
+model VehiclePhoto {
+  id         String   @id @default(cuid())
+  companyId  String
+  vehicleId  String
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  storageKey String
+  mimeType   String
+  sizeBytes  Int
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, vehicleId])
+}
+
+/// Linha do tempo do veículo: mudanças de status, preço, transferências.
+model VehicleEvent {
+  id        String   @id @default(cuid())
+  companyId String
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  type      String   // created, status_change, price_change, transfer, photo_added
+  data      Json?
+  userId    String
+  userName  String
+  createdAt DateTime @default(now())
+
+  @@index([companyId, vehicleId, createdAt])
+}
