@@ -69,6 +69,9 @@ export interface Evaluation {
   askingPriceCents: number | null;
   negotiatedPriceCents: number | null;
   maxPurchasePriceCents: number | null;
+  sellerName: string | null;
+  sellerPhone: string | null;
+  sellerDocument: string | null;
   result: 'WITHIN_POLICY' | 'OUTSIDE_POLICY' | 'PENDING';
   notes: string | null;
   vehicleId: string | null;

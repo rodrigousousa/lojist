@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Info, RotateCcw } from 'lucide-react';
+import { Search, Info, RotateCcw, Camera, CheckCircle2, XCircle, CircleDashed } from 'lucide-react';
 import {
   FUEL_LABELS,
   FUEL_TYPES,
@@ -26,6 +26,8 @@ import type { Evaluation, Policy } from '@/lib/types';
 import { Badge, Button, Card, CardHeader, Field, Input, Notice, Select, Spinner, Textarea } from './ui';
 import { MoneyInput, SourceBadge } from './domain';
 import { EvaluationResultPanel } from './evaluation-result';
+import { PlateScanner } from './plate-scanner';
+import { formatCents } from '@lojist/shared';
 
 interface Opt {
   code: string;
@@ -107,6 +109,8 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
   const [asking, setAsking] = useState<number | null>(existing?.askingPriceCents ?? null);
   const [negotiated, setNegotiated] = useState<number | null>(existing?.negotiatedPriceCents ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [seller, setSeller] = useState({ name: existing?.sellerName ?? '', phone: existing?.sellerPhone ?? '', document: existing?.sellerDocument ?? '' });
+  const [scanning, setScanning] = useState(false);
   const [branchId, setBranchId] = useState(existing?.branchId ?? (session?.branches.length === 1 ? session.branches[0].id : ''));
 
   const [plateMsg, setPlateMsg] = useState<{ tone: 'warn' | 'ok' | 'bad'; text: string } | null>(null);
@@ -131,7 +135,8 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
     [fipe.fipeValueCents, asking, negotiated, policy],
   );
 
-  async function lookupPlate() {
+  async function lookupPlate(value: string = plate) {
+    const plate = value;
     setPlateMsg(null);
     if (!isValidPlate(plate)) {
       setPlateMsg({ tone: 'bad', text: 'Placa inválida. Use o padrão ABC1234 ou ABC1D23.' });
@@ -183,6 +188,7 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
       fipe: { ...fipe, fipeSource: fipe.fipeValueCents ? (fipe.fipeSource ?? 'MANUAL') : null },
       askingPriceCents: asking,
       negotiatedPriceCents: negotiated,
+      seller,
       notes,
     };
     try {
@@ -199,23 +205,41 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
   const plateConfigured = status.data?.plate.configured;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
+      {scanning && (
+        <PlateScanner
+          onClose={() => setScanning(false)}
+          onResult={(p) => {
+            setScanning(false);
+            setPlate(p);
+            setPlateMsg({ tone: 'ok', text: `Placa ${formatPlate(p)} lida pela câmera.` });
+            if (plateConfigured) lookupPlate(p);
+          }}
+        />
+      )}
+      <MobileResultBar outcome={outcome} onSave={save} saving={saving} />
       <div className="space-y-6">
         {/* 1. Placa */}
         <Card>
           <CardHeader title="1. Identificação" description="Digite a placa para consultar os dados do veículo." />
           <div className="space-y-4 p-5">
+            <Button type="button" className="h-14 w-full text-base sm:hidden" onClick={() => setScanning(true)}>
+              <Camera className="size-5" /> Fotografar placa
+            </Button>
             <div className="flex gap-2">
               <Input
                 aria-label="Placa"
                 value={formatPlate(plate)}
                 onChange={(e) => setPlate(normalizePlate(e.target.value).slice(0, 7))}
-                placeholder="ABC1D23"
-                className="h-12 max-w-56 text-center font-mono text-lg tracking-[0.2em] uppercase"
+                placeholder="ou digite: ABC1D23"
+                className="h-12 min-w-0 flex-1 text-center font-mono text-lg tracking-[0.2em] uppercase sm:max-w-56 sm:flex-none"
                 onKeyDown={(e) => e.key === 'Enter' && plateConfigured && lookupPlate()}
               />
-              <Button type="button" variant="secondary" className="h-12" onClick={lookupPlate} loading={lookingUp} disabled={!plate || plateConfigured === false}>
-                <Search className="size-4" /> Consultar
+              <Button type="button" variant="secondary" className="hidden h-12 sm:inline-flex" onClick={() => setScanning(true)} title="Ler placa pela câmera">
+                <Camera className="size-4" /> Câmera
+              </Button>
+              <Button type="button" variant="secondary" className="h-12" onClick={() => lookupPlate()} loading={lookingUp} disabled={!plate || plateConfigured === false}>
+                <Search className="size-4" /> <span className="hidden sm:inline">Consultar</span>
               </Button>
             </div>
             {plateConfigured === false && !plateMsg && (
@@ -329,6 +353,11 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <Field label="Preço pedido pelo vendedor"><MoneyInput value={asking} onChange={setAsking} /></Field>
             <Field label="Valor negociado (opcional)" hint="Quando informado, define o resultado da avaliação."><MoneyInput value={negotiated} onChange={setNegotiated} /></Field>
+            <Field label="Vendedor do veículo (de quem a loja compra)"><Input value={seller.name} onChange={(e) => setSeller((x) => ({ ...x, name: e.target.value }))} placeholder="Nome" /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Telefone"><Input inputMode="tel" value={seller.phone} onChange={(e) => setSeller((x) => ({ ...x, phone: e.target.value }))} /></Field>
+              <Field label="CPF/CNPJ"><Input inputMode="numeric" value={seller.document} onChange={(e) => setSeller((x) => ({ ...x, document: e.target.value }))} /></Field>
+            </div>
             <Field label="Observações" className="sm:col-span-2"><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Estado de conservação, documentação, condições da negociação…" /></Field>
           </div>
         </Card>
@@ -440,6 +469,34 @@ function FipeSearch({ vehicleType, onSelect, onUnavailable }: { vehicleType: Veh
         {loading === 'price' && <div className="flex items-end pb-2"><Spinner /> <span className="ml-2 text-sm text-muted">Consultando valor…</span></div>}
       </div>
       <p className="text-xs text-muted">Valores conforme tabela FIPE. <Badge>Confira a versão</Badge> antes de salvar: a placa nem sempre identifica a versão exata.</p>
+    </div>
+  );
+}
+
+/** Resultado sempre visível no celular, sem precisar rolar até o fim. */
+function MobileResultBar({ outcome, onSave, saving }: { outcome: ReturnType<typeof evaluatePurchase>; onSave: () => void; saving: boolean }) {
+  const cfg = {
+    WITHIN_POLICY: { label: 'Dentro da política', icon: CheckCircle2, cls: 'bg-ok-soft text-ok' },
+    OUTSIDE_POLICY: { label: 'Fora da política', icon: XCircle, cls: 'bg-bad-soft text-bad' },
+    PENDING: { label: 'Aguardando dados', icon: CircleDashed, cls: 'bg-warn-soft text-warn' },
+  }[outcome.result];
+  const Icon = cfg.icon;
+  const decisive = outcome.negotiated ?? outcome.asking;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div className="flex items-center gap-3">
+        <div className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 ${cfg.cls}`}>
+          <Icon className="size-5 shrink-0" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{cfg.label}</p>
+            <p className="tabular truncate text-xs opacity-90">
+              Máx. {formatCents(outcome.maxPurchasePriceCents)}
+              {decisive && decisive.remainingToNegotiateCents > 0 && ` · faltam ${formatCents(decisive.remainingToNegotiateCents)}`}
+            </p>
+          </div>
+        </div>
+        <Button onClick={onSave} loading={saving} className="h-12">Salvar</Button>
+      </div>
     </div>
   );
 }

@@ -10,3 +10,4 @@ coverage
 apps/api/uploads
 next-env.d.ts
 *.tsbuildinfo
+apps/web/public/ocr
