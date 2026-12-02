@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, VehicleEvaluation } from '@prisma/client';
+import { Prisma, VehicleEvaluation, VehicleStatus } from '@prisma/client';
 import { z } from 'zod';
 import {
   EvaluationInputDto,
@@ -10,6 +10,7 @@ import {
   evaluationListQuerySchema,
 } from '@lojist/shared';
 import { TenantPrisma } from '../prisma/tenant-prisma.service';
+import { FinanceService } from '../finance/finance.service';
 import { AuditService } from '../common/audit.service';
 import { AuthenticatedUser } from '../common/request-context';
 import { assertBranchAccess } from '../common/branch-scope';
@@ -39,6 +40,7 @@ export class EvaluationsService {
   constructor(
     private readonly tenant: TenantPrisma,
     private readonly audit: AuditService,
+    private readonly finance: FinanceService,
   ) {}
 
   private get db() {
@@ -70,6 +72,9 @@ export class EvaluationsService {
       fipeSource,
       askingPriceCents: input.askingPriceCents ?? null,
       negotiatedPriceCents: input.negotiatedPriceCents ?? null,
+      sellerName: input.seller.name,
+      sellerPhone: input.seller.phone,
+      sellerDocument: input.seller.document,
       notes: input.notes,
     };
   }
@@ -217,9 +222,49 @@ export class EvaluationsService {
    * - Dentro da política: quem gerencia estoque pode converter.
    * - Fora da política: exige autorização de quem gerencia a política (ADMIN
    *   ou usuário autorizado), e a exceção fica registrada na auditoria.
+   * - Com `payable`, gera a conta a pagar ao vendedor do veículo.
    */
   async convert(user: AuthenticatedUser, id: string, input: ConvertInput) {
     const e = await this.findVisible(user, id);
+    assertBranchAccess(user, input.branchId);
+    if (!(await this.db.branch.count({ where: { id: input.branchId, isActive: true } }))) {
+      throw new BadRequestException('Filial inválida.');
+    }
+    return this.tenant.transaction((tx) =>
+      this.convertInTx(tx, user, e.id, {
+        branchId: input.branchId,
+        acquisitionCents: input.acquisitionCents ?? e.negotiatedPriceCents ?? e.askingPriceCents,
+        listPriceCents: input.listPriceCents ?? null,
+        mileage: input.mileage ?? null,
+        status: input.status,
+        payable: input.payable ?? null,
+        source: 'evaluation',
+      }),
+    );
+  }
+
+  /**
+   * Conversão dentro de uma transação existente. Usada também pela venda,
+   * quando o veículo de troca entra no estoque (sem conta a pagar: o valor
+   * é abatido do preço da venda).
+   */
+  async convertInTx(
+    tx: Prisma.TransactionClient,
+    user: AuthenticatedUser,
+    evaluationId: string,
+    opts: {
+      branchId: string;
+      acquisitionCents: number | null;
+      listPriceCents?: number | null;
+      mileage?: number | null;
+      status: VehicleStatus;
+      payable?: ConvertInput['payable'];
+      source: 'evaluation' | 'trade_in';
+      saleNumber?: number;
+    },
+  ) {
+    const e = await tx.vehicleEvaluation.findFirst({ where: { id: evaluationId } });
+    if (!e) throw new NotFoundException('Avaliação não encontrada.');
     if (e.vehicleId) throw new BadRequestException('Esta avaliação já foi convertida em veículo do estoque.');
     if (e.result === 'PENDING') throw new BadRequestException('Conclua a avaliação antes de cadastrar o veículo no estoque.');
     const outsidePolicy = e.result === 'OUTSIDE_POLICY';
@@ -227,61 +272,72 @@ export class EvaluationsService {
       throw new ForbiddenException('Compras fora da política precisam ser autorizadas pelo Administrador.');
     }
     if (!e.brand || !e.model) throw new BadRequestException('Informe marca e modelo na avaliação antes de converter.');
-    assertBranchAccess(user, input.branchId);
-    if (!(await this.db.branch.count({ where: { id: input.branchId, isActive: true } }))) {
-      throw new BadRequestException('Filial inválida.');
-    }
 
-    const acquisitionCents = input.acquisitionCents ?? e.negotiatedPriceCents ?? e.askingPriceCents;
     const companyId = user.companyId!;
-    return this.tenant.transaction(async (tx) => {
-      const vehicle = await tx.vehicle.create({
-        data: {
-          companyId,
-          branchId: input.branchId,
-          plate: e.plate,
-          brand: e.brand!,
-          model: e.model!,
-          version: e.version,
-          yearManufacture: e.yearManufacture,
-          yearModel: e.yearModel,
-          mileage: input.mileage ?? e.mileage,
-          color: e.color,
-          fuel: e.fuel,
-          transmission: e.transmission,
-          engine: e.engine,
-          acquisitionCents,
-          fipeValueCents: e.fipeValueCents,
-          fipeCode: e.fipeCode,
-          fipeReferenceMonth: e.fipeReferenceMonth,
-          listPriceCents: input.listPriceCents ?? null,
-          status: input.status,
-          createdById: user.id,
-          createdByName: user.name,
-          events: {
-            create: {
-              companyId,
-              type: 'created',
-              data: { source: 'evaluation', evaluationId: e.id, outsidePolicy },
-              userId: user.id,
-              userName: user.name,
-            },
+    const vehicle = await tx.vehicle.create({
+      data: {
+        companyId,
+        branchId: opts.branchId,
+        plate: e.plate,
+        brand: e.brand,
+        model: e.model,
+        version: e.version,
+        yearManufacture: e.yearManufacture,
+        yearModel: e.yearModel,
+        mileage: opts.mileage ?? e.mileage,
+        color: e.color,
+        fuel: e.fuel,
+        transmission: e.transmission,
+        engine: e.engine,
+        acquisitionCents: opts.acquisitionCents,
+        fipeValueCents: e.fipeValueCents,
+        fipeCode: e.fipeCode,
+        fipeReferenceMonth: e.fipeReferenceMonth,
+        listPriceCents: opts.listPriceCents ?? null,
+        status: opts.status,
+        createdById: user.id,
+        createdByName: user.name,
+        events: {
+          create: {
+            companyId,
+            type: 'created',
+            data: { source: opts.source, evaluationId: e.id, outsidePolicy, saleNumber: opts.saleNumber },
+            userId: user.id,
+            userName: user.name,
           },
         },
-      });
-      // Condição vehicleId = null evita conversão dupla em requisições simultâneas.
-      const { count } = await tx.vehicleEvaluation.updateMany({ where: { id, vehicleId: null }, data: { vehicleId: vehicle.id } });
-      if (count === 0) throw new BadRequestException('Esta avaliação já foi convertida em veículo do estoque.');
-      await this.audit.log(
-        {
-          action: outsidePolicy ? 'vehicle.purchased_outside_policy' : 'vehicle.purchased',
-          entity: 'Vehicle',
-          entityId: vehicle.id,
-          after: { evaluationId: e.id, plate: vehicle.plate, acquisitionCents, fipeValueCents: e.fipeValueCents, maxPurchasePriceCents: e.maxPurchasePriceCents, policyVersion: e.policyVersion },
-        },
-        tx,
-      );
-      return vehicle;
+      },
     });
+    // Condição vehicleId = null evita conversão dupla em requisições simultâneas.
+    const { count } = await tx.vehicleEvaluation.updateMany({ where: { id: e.id, vehicleId: null }, data: { vehicleId: vehicle.id } });
+    if (count === 0) throw new BadRequestException('Esta avaliação já foi convertida em veículo do estoque.');
+
+    if (opts.payable && opts.acquisitionCents) {
+      const title = [e.brand, e.model, e.plate].filter(Boolean).join(' ');
+      await this.finance.createEntries(tx, user, {
+        type: 'PAYABLE',
+        categoryKey: 'vehicle_purchase',
+        description: `Compra do veículo ${title}`,
+        amountCents: opts.acquisitionCents,
+        dueDate: opts.payable.dueDate,
+        installments: opts.payable.installments,
+        paid: opts.payable.paid,
+        paymentMethod: opts.payable.paymentMethod ?? null,
+        counterparty: opts.payable.counterparty ?? e.sellerName ?? null,
+        branchId: opts.branchId,
+        vehicleId: vehicle.id,
+      });
+    }
+
+    await this.audit.log(
+      {
+        action: outsidePolicy ? 'vehicle.purchased_outside_policy' : 'vehicle.purchased',
+        entity: 'Vehicle',
+        entityId: vehicle.id,
+        after: { evaluationId: e.id, source: opts.source, plate: vehicle.plate, acquisitionCents: opts.acquisitionCents, fipeValueCents: e.fipeValueCents, maxPurchasePriceCents: e.maxPurchasePriceCents, policyVersion: e.policyVersion, saleNumber: opts.saleNumber },
+      },
+      tx,
+    );
+    return vehicle;
   }
 }

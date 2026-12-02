@@ -49,29 +49,36 @@ model Plan {
 }
 
 model Company {
-  id           String        @id @default(cuid())
-  name         String
-  tradeName    String?
-  document     String?       // CNPJ
-  phone        String?
-  email        String?
-  status       CompanyStatus @default(TRIAL)
-  planId       String
-  plan         Plan          @relation(fields: [planId], references: [id])
-  trialEndsAt  DateTime?
+  id               String        @id @default(cuid())
+  name             String
+  tradeName        String?
+  document         String? // CNPJ
+  phone            String?
+  email            String?
+  status           CompanyStatus @default(TRIAL)
+  planId           String
+  plan             Plan          @relation(fields: [planId], references: [id])
+  trialEndsAt      DateTime?
   currentPeriodEnd DateTime?
-  statusReason String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  statusReason     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  branches         Branch[]
-  roles            Role[]
-  users            User[]
-  policies         PurchasePolicy[]
-  evaluations      VehicleEvaluation[]
-  vehicles         Vehicle[]
-  auditLogs        AuditLog[]
-  plateLookups     PlateLookup[]
+  branches            Branch[]
+  roles               Role[]
+  users               User[]
+  policies            PurchasePolicy[]
+  evaluations         VehicleEvaluation[]
+  vehicles            Vehicle[]
+  auditLogs           AuditLog[]
+  plateLookups        PlateLookup[]
+  customers           Customer[]
+  sales               Sale[]
+  financialEntries    FinancialEntry[]
+  financialCategories FinancialCategory[]
+  commissionRules     CommissionRule[]
+  commissions         Commission[]
+  saleSeq             Int                 @default(0)
 }
 
 // ======================================================================
@@ -92,9 +99,11 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  userAccess  UserBranch[]
-  vehicles    Vehicle[]
-  evaluations VehicleEvaluation[]
+  userAccess       UserBranch[]
+  vehicles         Vehicle[]
+  evaluations      VehicleEvaluation[]
+  sales            Sale[]
+  financialEntries FinancialEntry[]
 
   @@index([companyId])
 }
@@ -103,7 +112,7 @@ model Role {
   id          String   @id @default(cuid())
   companyId   String
   company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  key         String?  // funções do sistema: admin, gerente, vendedor, financeiro
+  key         String? // funções do sistema: admin, gerente, vendedor, financeiro
   name        String
   description String?
   permissions String[]
@@ -119,7 +128,7 @@ model Role {
 
 model User {
   id           String       @id @default(cuid())
-  companyId    String?      // nulo apenas para usuários da plataforma (SUPER_ADMIN)
+  companyId    String? // nulo apenas para usuários da plataforma (SUPER_ADMIN)
   company      Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   roleId       String?
   role         Role?        @relation(fields: [roleId], references: [id])
@@ -153,34 +162,34 @@ model UserBranch {
 }
 
 model RefreshToken {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash  String    @unique
-  familyId   String    // rotação: reutilização de token revoga a família inteira
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  userAgent  String?
-  ip         String?
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  familyId  String // rotação: reutilização de token revoga a família inteira
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([familyId])
 }
 
 model AuditLog {
-  id         String   @id @default(cuid())
-  companyId  String?
-  company    Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  userId     String?
-  userName   String?  // preservado mesmo se o usuário for removido
-  action     String   // ex.: policy.update, vehicle.price_change
-  entity     String
-  entityId   String?
-  before     Json?
-  after      Json?
-  ip         String?
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String?
+  userName  String? // preservado mesmo se o usuário for removido
+  action    String // ex.: policy.update, vehicle.price_change
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now())
 
   @@index([companyId, createdAt])
   @@index([companyId, entity, entityId])
@@ -196,18 +205,18 @@ enum MarginType {
 }
 
 model PurchasePolicy {
-  id               String     @id @default(cuid())
+  id               String              @id @default(cuid())
   companyId        String
-  company          Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company          Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   version          Int
   marginType       MarginType
   minDiscountCents Int?
   minDiscountBps   Int?
   notes            String?
-  isCurrent        Boolean    @default(true)
+  isCurrent        Boolean             @default(true)
   createdById      String
   createdByName    String
-  createdAt        DateTime   @default(now())
+  createdAt        DateTime            @default(now())
   supersededAt     DateTime?
   evaluations      VehicleEvaluation[]
 
@@ -232,16 +241,16 @@ enum DataSource {
 
 /// Registro de cada consulta de placa a um fornecedor externo (rastreabilidade e custos).
 model PlateLookup {
-  id          String   @id @default(cuid())
-  companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  userId      String
-  plate       String
-  provider    String
-  success     Boolean
-  errorCode   String?
-  response    Json?
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String
+  plate     String
+  provider  String
+  success   Boolean
+  errorCode String?
+  response  Json?
+  createdAt DateTime @default(now())
 
   @@index([companyId, createdAt])
 }
@@ -286,6 +295,11 @@ model VehicleEvaluation {
   policyMarginType       MarginType?
   policyMinDiscountCents Int?
   policyMinDiscountBps   Int?
+
+  // Vendedor do veículo (pessoa ou empresa de quem a loja compra)
+  sellerName     String?
+  sellerPhone    String?
+  sellerDocument String?
 
   askingPriceCents      Int?
   negotiatedPriceCents  Int?
@@ -353,9 +367,12 @@ model Vehicle {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  evaluation VehicleEvaluation?
-  photos     VehiclePhoto[]
-  events     VehicleEvent[]
+  evaluation       VehicleEvaluation?
+  photos           VehiclePhoto[]
+  events           VehicleEvent[]
+  sales            Sale[]             @relation("SaleVehicle")
+  financialEntries FinancialEntry[]
+  tradeInPayment   SalePayment?       @relation("TradeInVehicle")
 
   @@index([companyId, status])
   @@index([companyId, branchId])
@@ -383,11 +400,238 @@ model VehicleEvent {
   companyId String
   vehicleId String
   vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  type      String   // created, status_change, price_change, transfer, photo_added
+  type      String // created, status_change, price_change, transfer, photo_added
   data      Json?
   userId    String
   userName  String
   createdAt DateTime @default(now())
 
   @@index([companyId, vehicleId, createdAt])
+}
+
+// ======================================================================
+// Clientes
+// ======================================================================
+
+model Customer {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String
+  document    String? // CPF ou CNPJ
+  phone       String?
+  email       String?
+  city        String?
+  notes       String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sales       Sale[]
+
+  @@index([companyId, name])
+  @@index([companyId, document])
+}
+
+// ======================================================================
+// Vendas
+// ======================================================================
+
+enum SaleStatus {
+  PROPOSAL
+  COMPLETED
+  CANCELED
+}
+
+enum PaymentMethod {
+  CASH
+  PIX
+  TRANSFER
+  DEBIT_CARD
+  CREDIT_CARD
+  BANK_SLIP
+  FINANCING
+  TRADE_IN
+  OTHER
+}
+
+model Sale {
+  id         String     @id @default(cuid())
+  companyId  String
+  company    Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  number     Int
+  branchId   String
+  branch     Branch     @relation(fields: [branchId], references: [id])
+  vehicleId  String
+  vehicle    Vehicle    @relation("SaleVehicle", fields: [vehicleId], references: [id])
+  customerId String?
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+  sellerId   String // usuário vendedor (comissionado)
+  sellerName String
+  status     SaleStatus @default(PROPOSAL)
+  priceCents Int
+  notes      String?
+
+  // Fotografia no momento da conclusão (relatórios de margem)
+  acquisitionCents Int?
+  expensesCents    Int?
+  grossProfitCents Int?
+
+  createdById   String
+  createdByName String
+  completedAt   DateTime?
+  canceledAt    DateTime?
+  cancelReason  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  payments         SalePayment[]
+  financialEntries FinancialEntry[]
+  commissions      Commission[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, vehicleId])
+  @@index([companyId, sellerId])
+}
+
+model SalePayment {
+  id                  String        @id @default(cuid())
+  companyId           String
+  saleId              String
+  sale                Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  method              PaymentMethod
+  amountCents         Int
+  dueDate             DateTime?
+  installments        Int           @default(1)
+  received            Boolean       @default(false) // já recebido no ato
+  institution         String? // banco/financeira
+  notes               String?
+  // Veículo na troca: avaliado pelo mesmo fluxo de avaliação
+  tradeInEvaluationId String?
+  tradeInVehicleId    String?       @unique
+  tradeInVehicle      Vehicle?      @relation("TradeInVehicle", fields: [tradeInVehicleId], references: [id])
+
+  @@index([companyId, saleId])
+}
+
+// ======================================================================
+// Financeiro
+// ======================================================================
+
+enum EntryType {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum EntryStatus {
+  OPEN
+  PAID
+  CANCELED
+}
+
+model FinancialCategory {
+  id        String           @id @default(cuid())
+  companyId String
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  key       String? // categorias do sistema: vehicle_sale, vehicle_purchase, commission, vehicle_expense
+  name      String
+  type      EntryType
+  isSystem  Boolean          @default(false)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  entries   FinancialEntry[]
+
+  @@unique([companyId, key])
+  @@unique([companyId, type, name])
+}
+
+model FinancialEntry {
+  id                String            @id @default(cuid())
+  companyId         String
+  company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId          String?
+  branch            Branch?           @relation(fields: [branchId], references: [id])
+  type              EntryType
+  categoryId        String
+  category          FinancialCategory @relation(fields: [categoryId], references: [id])
+  description       String
+  counterparty      String?
+  costCenter        String?
+  amountCents       Int
+  dueDate           DateTime
+  status            EntryStatus       @default(OPEN)
+  paidAt            DateTime?
+  paidAmountCents   Int?
+  paymentMethod     PaymentMethod?
+  installmentNumber Int               @default(1)
+  installmentTotal  Int               @default(1)
+  groupId           String? // série de parcelas
+  vehicleId         String?
+  vehicle           Vehicle?          @relation(fields: [vehicleId], references: [id])
+  saleId            String?
+  sale              Sale?             @relation(fields: [saleId], references: [id])
+  commission        Commission?
+  notes             String?
+  createdById       String
+  createdByName     String
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([companyId, type, status, dueDate])
+  @@index([companyId, vehicleId])
+  @@index([companyId, saleId])
+  @@index([companyId, paidAt])
+}
+
+// ======================================================================
+// Comissões
+// ======================================================================
+
+enum CommissionType {
+  PERCENT_PRICE // % sobre o preço de venda
+  PERCENT_PROFIT // % sobre o lucro bruto (preço − aquisição − despesas)
+  FIXED // valor fixo por veículo
+}
+
+model CommissionRule {
+  id          String         @id @default(cuid())
+  companyId   String
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String? // nulo = regra padrão da loja
+  type        CommissionType
+  valueBps    Int?
+  valueCents  Int?
+  updatedById String
+  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime       @default(now())
+
+  @@index([companyId, userId])
+}
+
+enum CommissionStatus {
+  PENDING
+  PAID
+  CANCELED
+}
+
+model Commission {
+  id               String           @id @default(cuid())
+  companyId        String
+  company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  saleId           String
+  sale             Sale             @relation(fields: [saleId], references: [id])
+  userId           String
+  userName         String
+  type             CommissionType
+  valueBps         Int?
+  valueCents       Int?
+  baseCents        Int
+  amountCents      Int
+  status           CommissionStatus @default(PENDING)
+  paidAt           DateTime?
+  financialEntryId String?          @unique
+  financialEntry   FinancialEntry?  @relation(fields: [financialEntryId], references: [id])
+  createdAt        DateTime         @default(now())
+
+  @@index([companyId, userId, status])
 }

@@ -23,6 +23,10 @@ import { EvaluationsModule } from './evaluations/evaluations.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthController } from './health.controller';
+import { FinanceModule } from './finance/finance.module';
+import { CommissionsModule } from './commissions/commissions.module';
+import { CustomersModule } from './customers/customers.module';
+import { SalesModule } from './sales/sales.module';
 import { Global } from '@nestjs/common';
 
 @Global()
@@ -64,6 +68,10 @@ class ConfigModule {}
     EvaluationsModule,
     VehiclesModule,
     DashboardModule,
+    FinanceModule,
+    CommissionsModule,
+    CustomersModule,
+    SalesModule,
   ],
   controllers: [HealthController],
   providers: [

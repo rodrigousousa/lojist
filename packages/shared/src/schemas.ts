@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ALL_PERMISSIONS } from './permissions';
 import {
   COMPANY_STATUSES,
+  PAYMENT_METHODS,
   FUEL_TYPES,
   TRANSMISSIONS,
   VEHICLE_STATUSES,
@@ -146,6 +147,9 @@ export const evaluationSchema = z.object({
   fipe: fipeSelectionSchema.default({}),
   askingPriceCents: optionalCents,
   negotiatedPriceCents: optionalCents,
+  seller: z
+    .object({ name: optionalText(120), phone: optionalText(30), document: optionalText(20) })
+    .default({}),
   notes: optionalText(1000),
 });
 export type EvaluationInputDto = z.infer<typeof evaluationSchema>;
@@ -157,12 +161,23 @@ export const evaluationListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+/** Conta a pagar gerada na compra do veículo. */
+export const purchasePayableSchema = z.object({
+  dueDate: z.coerce.date(),
+  installments: z.number().int().min(1).max(60).default(1),
+  paid: z.boolean().default(false),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullish(),
+  counterparty: optionalText(120),
+});
+
 export const convertEvaluationSchema = z.object({
   branchId: id,
   acquisitionCents: optionalCents,
   listPriceCents: optionalCents,
   mileage: z.number().int().min(0).max(5_000_000).nullish(),
   status: z.enum(VEHICLE_STATUSES).default('NEGOTIATING'),
+  /** Quando informado, gera a conta a pagar ao vendedor do veículo. */
+  payable: purchasePayableSchema.nullish(),
 });
 
 // ---------- Estoque ----------
@@ -189,9 +204,10 @@ export const vehicleSchema = z.object({
   entryDate: z.coerce.date().nullish(),
   status: z.enum(VEHICLE_STATUSES).default('AVAILABLE'),
   notes: optionalText(2000),
+  payable: purchasePayableSchema.nullish(),
 });
 export type VehicleInput = z.infer<typeof vehicleSchema>;
-export const updateVehicleSchema = vehicleSchema.partial().omit({ branchId: true });
+export const updateVehicleSchema = vehicleSchema.partial().omit({ branchId: true, payable: true });
 
 export const vehicleListQuerySchema = z.object({
   search: z.string().trim().max(60).optional(),
@@ -258,3 +274,155 @@ export const auditListQuerySchema = z.object({
 
 export const plateLookupSchema = z.object({ plate: plateSchema });
 export const fipeTypeQuerySchema = z.object({ type: z.enum(VEHICLE_TYPES).default('cars') });
+
+// ---------- Clientes ----------
+export const customerSchema = z.object({
+  name: trimmed(120).min(2, 'Informe o nome do cliente.'),
+  document: optionalText(20),
+  phone: optionalText(30),
+  email: z.string().trim().toLowerCase().email('E-mail inválido.').nullish().or(z.literal('').transform(() => null)),
+  city: optionalText(80),
+  notes: optionalText(2000),
+});
+export type CustomerInput = z.infer<typeof customerSchema>;
+
+export const customerListQuerySchema = z.object({
+  search: z.string().trim().max(60).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+// ---------- Vendas ----------
+export const salePaymentSchema = z
+  .object({
+    method: z.enum(PAYMENT_METHODS),
+    amountCents: cents.refine((v) => v > 0, 'Informe o valor.'),
+    dueDate: z.coerce.date().nullish(),
+    installments: z.number().int().min(1).max(120).default(1),
+    received: z.boolean().default(false),
+    institution: optionalText(80),
+    notes: optionalText(300),
+    tradeInEvaluationId: id.nullish(),
+  })
+  .superRefine((p, ctx) => {
+    if (p.method === 'TRADE_IN' && !p.tradeInEvaluationId) {
+      ctx.addIssue({ code: 'custom', path: ['tradeInEvaluationId'], message: 'Selecione a avaliação do veículo de troca.' });
+    }
+  });
+export type SalePaymentInput = z.infer<typeof salePaymentSchema>;
+
+export const saleSchema = z.object({
+  vehicleId: id,
+  customerId: id.nullish(),
+  sellerId: id.nullish(),
+  priceCents: cents.refine((v) => v > 0, 'Informe o preço de venda.'),
+  payments: z.array(salePaymentSchema).max(20).default([]),
+  notes: optionalText(2000),
+});
+export type SaleInput = z.infer<typeof saleSchema>;
+
+export const saleListQuerySchema = z.object({
+  status: z.enum(['PROPOSAL', 'COMPLETED', 'CANCELED']).optional(),
+  search: z.string().trim().max(60).optional(),
+  sellerId: id.optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const cancelSaleSchema = z.object({ reason: trimmed(300).min(3, 'Informe o motivo do cancelamento.') });
+
+// ---------- Financeiro ----------
+export const financialEntrySchema = z.object({
+  type: z.enum(['RECEIVABLE', 'PAYABLE']),
+  categoryId: id,
+  branchId: id.nullish(),
+  description: trimmed(200).min(2, 'Informe a descrição.'),
+  counterparty: optionalText(120),
+  costCenter: optionalText(60),
+  amountCents: cents.refine((v) => v > 0, 'Informe o valor.'),
+  dueDate: z.coerce.date(),
+  installments: z.number().int().min(1).max(120).default(1),
+  vehicleId: id.nullish(),
+  notes: optionalText(1000),
+  paid: z.boolean().default(false),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullish(),
+});
+export type FinancialEntryInput = z.infer<typeof financialEntrySchema>;
+
+export const updateFinancialEntrySchema = z.object({
+  categoryId: id.optional(),
+  description: trimmed(200).min(2).optional(),
+  counterparty: optionalText(120),
+  costCenter: optionalText(60),
+  amountCents: cents.refine((v) => v > 0).optional(),
+  dueDate: z.coerce.date().optional(),
+  notes: optionalText(1000),
+});
+
+export const payEntrySchema = z.object({
+  paidAt: z.coerce.date().optional(),
+  paidAmountCents: cents.nullish(),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullish(),
+});
+
+export const entryListQuerySchema = z.object({
+  type: z.enum(['RECEIVABLE', 'PAYABLE']).optional(),
+  status: z.enum(['OPEN', 'PAID', 'CANCELED', 'OVERDUE']).optional(),
+  categoryId: id.optional(),
+  branchId: id.optional(),
+  vehicleId: id.optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  search: z.string().trim().max(60).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const financialCategorySchema = z.object({
+  name: trimmed(60).min(2),
+  type: z.enum(['RECEIVABLE', 'PAYABLE']),
+});
+
+export const cashFlowQuerySchema = z.object({
+  months: z.coerce.number().int().min(1).max(24).default(6),
+  branchId: id.optional(),
+});
+
+/** Despesa lançada diretamente em um veículo (preparação, documentação etc.). */
+export const vehicleExpenseSchema = z.object({
+  description: trimmed(200).min(2, 'Informe a descrição.'),
+  amountCents: cents.refine((v) => v > 0, 'Informe o valor.'),
+  dueDate: z.coerce.date(),
+  counterparty: optionalText(120),
+  paid: z.boolean().default(false),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullish(),
+});
+
+// ---------- Comissões ----------
+export const commissionRuleSchema = z
+  .object({
+    userId: id.nullish(),
+    type: z.enum(['PERCENT_PRICE', 'PERCENT_PROFIT', 'FIXED']),
+    valueBps: z.number().int().min(0).max(10_000).nullish(),
+    valueCents: cents.nullish(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.type === 'FIXED' && (v.valueCents === null || v.valueCents === undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['valueCents'], message: 'Informe o valor fixo.' });
+    }
+    if (v.type !== 'FIXED' && (v.valueBps === null || v.valueBps === undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['valueBps'], message: 'Informe o percentual.' });
+    }
+  });
+export type CommissionRuleDto = z.infer<typeof commissionRuleSchema>;
+
+export const commissionListQuerySchema = z.object({
+  status: z.enum(['PENDING', 'PAID', 'CANCELED']).optional(),
+  userId: id.optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+});

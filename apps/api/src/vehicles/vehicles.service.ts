@@ -6,6 +6,7 @@ import {
   VehicleInput,
   transferVehicleSchema,
   updateVehicleSchema,
+  vehicleExpenseSchema,
   vehicleListQuerySchema,
 } from '@lojist/shared';
 import { TenantPrisma } from '../prisma/tenant-prisma.service';
@@ -14,10 +15,12 @@ import { AuthenticatedUser } from '../common/request-context';
 import { assertBranchAccess, branchFilter } from '../common/branch-scope';
 import { paginate } from '../common/pagination';
 import { StorageService } from '../storage/storage.service';
+import { FinanceService } from '../finance/finance.service';
 
 type ListQuery = z.infer<typeof vehicleListQuerySchema>;
 type UpdateInput = z.infer<typeof updateVehicleSchema>;
 type TransferInput = z.infer<typeof transferVehicleSchema>;
+type ExpenseInput = z.infer<typeof vehicleExpenseSchema>;
 
 const MAX_PHOTOS = 30;
 
@@ -34,6 +37,7 @@ export class VehiclesService {
     private readonly tenant: TenantPrisma,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly finance: FinanceService,
   ) {}
 
   private get db() {
@@ -99,11 +103,29 @@ export class VehiclesService {
     });
     if (!v) throw new NotFoundException('Veículo não encontrado.');
     const redacted = redact(user, v);
-    if (!user.permissions.includes(PERMISSIONS.INVENTORY_VIEW_COSTS)) {
+    const seeCosts = user.permissions.includes(PERMISSIONS.INVENTORY_VIEW_COSTS);
+    if (!seeCosts) {
       // Eventos de preço podem conter custo; mantenha apenas preço anunciado.
       redacted.events = redacted.events.map((e) => (e.type === 'created' ? { ...e, data: null } : e));
     }
-    return redacted;
+    let costs = null;
+    if (seeCosts) {
+      const expenses = await this.db.financialEntry.findMany({
+        where: { vehicleId: id, type: 'PAYABLE', status: { not: 'CANCELED' }, category: { key: 'vehicle_expense' } },
+        orderBy: { dueDate: 'desc' },
+        select: { id: true, description: true, amountCents: true, dueDate: true, status: true, counterparty: true },
+      });
+      const expensesCents = expenses.reduce((a, e) => a + e.amountCents, 0);
+      const totalCostCents = (v.acquisitionCents ?? 0) + expensesCents;
+      costs = {
+        expenses,
+        expensesCents,
+        totalCostCents,
+        expectedMarginCents: v.listPriceCents ? v.listPriceCents - totalCostCents : null,
+      };
+    }
+    const sale = await this.db.sale.findFirst({ where: { vehicleId: id, status: 'COMPLETED' }, select: { id: true, number: true, completedAt: true } });
+    return { ...redacted, costs, sale };
   }
 
   private async assertActiveBranch(branchId: string) {
@@ -116,7 +138,7 @@ export class VehiclesService {
     assertBranchAccess(user, input.branchId);
     await this.assertActiveBranch(input.branchId);
     const companyId = user.companyId!;
-    const { entryDate, ...rest } = input;
+    const { entryDate, payable, ...rest } = input;
     if (!user.permissions.includes(PERMISSIONS.INVENTORY_VIEW_COSTS)) rest.acquisitionCents = null;
 
     return this.tenant.transaction(async (tx) => {
@@ -131,6 +153,21 @@ export class VehiclesService {
           events: { create: { companyId, type: 'created', data: { source: 'manual' }, userId: user.id, userName: user.name } },
         },
       });
+      if (payable && vehicle.acquisitionCents) {
+        await this.finance.createEntries(tx, user, {
+          type: 'PAYABLE',
+          categoryKey: 'vehicle_purchase',
+          description: `Compra do veículo ${[vehicle.brand, vehicle.model, vehicle.plate].filter(Boolean).join(' ')}`,
+          amountCents: vehicle.acquisitionCents,
+          dueDate: payable.dueDate,
+          installments: payable.installments,
+          paid: payable.paid,
+          paymentMethod: payable.paymentMethod ?? null,
+          counterparty: payable.counterparty ?? null,
+          branchId: vehicle.branchId,
+          vehicleId: vehicle.id,
+        });
+      }
       await this.audit.log(
         { action: 'vehicle.created', entity: 'Vehicle', entityId: vehicle.id, after: { plate: vehicle.plate, brand: vehicle.brand, model: vehicle.model, acquisitionCents: vehicle.acquisitionCents, listPriceCents: vehicle.listPriceCents } },
         tx,
@@ -218,5 +255,31 @@ export class VehiclesService {
     await this.db.vehiclePhoto.delete({ where: { id: photoId } });
     await this.storage.remove(photo.storageKey);
     await this.audit.log({ action: 'vehicle.photo_removed', entity: 'Vehicle', entityId: vehicleId, before: { photoId } });
+  }
+
+  // ---------- Despesas do veículo ----------
+  /** Lança uma despesa de preparação/documentação vinculada ao veículo (conta a pagar). */
+  async addExpense(user: AuthenticatedUser, id: string, input: ExpenseInput) {
+    const v = await this.db.vehicle.findFirst({ where: { id, ...branchFilter(user) } });
+    if (!v) throw new NotFoundException('Veículo não encontrado.');
+    return this.tenant.transaction(async (tx) => {
+      const [entry] = await this.finance.createEntries(tx, user, {
+        type: 'PAYABLE',
+        categoryKey: 'vehicle_expense',
+        description: `${input.description} — ${[v.brand, v.model, v.plate].filter(Boolean).join(' ')}`,
+        amountCents: input.amountCents,
+        dueDate: input.dueDate,
+        paid: input.paid,
+        paymentMethod: input.paymentMethod ?? null,
+        counterparty: input.counterparty ?? null,
+        branchId: v.branchId,
+        vehicleId: v.id,
+      });
+      await tx.vehicleEvent.create({
+        data: { companyId: user.companyId!, vehicleId: id, type: 'expense', data: { description: input.description, amountCents: input.amountCents }, userId: user.id, userName: user.name },
+      });
+      await this.audit.log({ action: 'vehicle.expense_added', entity: 'Vehicle', entityId: id, after: { description: input.description, amountCents: input.amountCents, entryId: entry.id } }, tx);
+      return entry;
+    });
   }
 }

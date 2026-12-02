@@ -5,6 +5,10 @@ import type { Response } from 'express';
 import { PERMISSIONS } from '@lojist/shared';
 import { CurrentUser, RequirePermissions } from '../common/decorators';
 import { TransferVehicleDto, UpdateVehicleDto, VehicleDto, VehicleListQueryDto } from '../common/dto';
+import { createZodDto } from 'nestjs-zod';
+import { vehicleExpenseSchema } from '@lojist/shared';
+
+class ExpenseDto extends createZodDto(vehicleExpenseSchema) {}
 import { AuthenticatedUser } from '../common/request-context';
 import { VehiclesService } from './vehicles.service';
 
@@ -67,5 +71,11 @@ export class VehiclesController {
   @HttpCode(204)
   removePhoto(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Param('photoId') photoId: string) {
     return this.vehicles.removePhoto(user, id, photoId);
+  }
+
+  @RequirePermissions(PERMISSIONS.INVENTORY_MANAGE, PERMISSIONS.INVENTORY_VIEW_COSTS)
+  @Post(':id/expenses')
+  addExpense(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: ExpenseDto) {
+    return this.vehicles.addExpense(user, id, dto);
   }
 }

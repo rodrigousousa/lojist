@@ -29,6 +29,22 @@ export const PERMISSIONS = {
   INVENTORY_VIEW_COSTS: 'inventory.view_costs',
   INVENTORY_TRANSFER: 'inventory.transfer',
 
+  // Clientes
+  CUSTOMERS_VIEW: 'customers.view',
+  CUSTOMERS_MANAGE: 'customers.manage',
+
+  // Vendas
+  SALES_CREATE: 'sales.create',
+  SALES_VIEW_ALL: 'sales.view_all',
+  SALES_COMPLETE: 'sales.complete',
+  SALES_CANCEL: 'sales.cancel',
+
+  // Financeiro e comissões
+  FINANCE_VIEW: 'finance.view',
+  FINANCE_MANAGE: 'finance.manage',
+  COMMISSIONS_VIEW_ALL: 'commissions.view_all',
+  COMMISSIONS_MANAGE: 'commissions.manage',
+
   // Indicadores
   DASHBOARD_VIEW: 'dashboard.view',
   DASHBOARD_FINANCIAL: 'dashboard.financial',
@@ -84,6 +100,31 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    module: 'Clientes',
+    permissions: [
+      { key: PERMISSIONS.CUSTOMERS_VIEW, label: 'Consultar clientes' },
+      { key: PERMISSIONS.CUSTOMERS_MANAGE, label: 'Cadastrar e editar clientes' },
+    ],
+  },
+  {
+    module: 'Vendas',
+    permissions: [
+      { key: PERMISSIONS.SALES_CREATE, label: 'Registrar propostas de venda' },
+      { key: PERMISSIONS.SALES_VIEW_ALL, label: 'Ver vendas de toda a equipe' },
+      { key: PERMISSIONS.SALES_COMPLETE, label: 'Concluir vendas', description: 'Marca o veículo como vendido e gera recebíveis e comissão.' },
+      { key: PERMISSIONS.SALES_CANCEL, label: 'Cancelar vendas' },
+    ],
+  },
+  {
+    module: 'Financeiro',
+    permissions: [
+      { key: PERMISSIONS.FINANCE_VIEW, label: 'Ver contas, fluxo de caixa e relatórios' },
+      { key: PERMISSIONS.FINANCE_MANAGE, label: 'Lançar, baixar e cancelar contas' },
+      { key: PERMISSIONS.COMMISSIONS_VIEW_ALL, label: 'Ver comissões de toda a equipe' },
+      { key: PERMISSIONS.COMMISSIONS_MANAGE, label: 'Definir regras de comissão' },
+    ],
+  },
+  {
     module: 'Indicadores',
     permissions: [
       { key: PERMISSIONS.DASHBOARD_VIEW, label: 'Ver dashboard comercial' },
@@ -131,6 +172,13 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       PERMISSIONS.INVENTORY_MANAGE,
       PERMISSIONS.INVENTORY_VIEW_COSTS,
       PERMISSIONS.INVENTORY_TRANSFER,
+      PERMISSIONS.CUSTOMERS_VIEW,
+      PERMISSIONS.CUSTOMERS_MANAGE,
+      PERMISSIONS.SALES_CREATE,
+      PERMISSIONS.SALES_VIEW_ALL,
+      PERMISSIONS.SALES_COMPLETE,
+      PERMISSIONS.SALES_CANCEL,
+      PERMISSIONS.COMMISSIONS_VIEW_ALL,
       PERMISSIONS.DASHBOARD_VIEW,
     ],
   },
@@ -138,7 +186,13 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     key: SYSTEM_ROLE_KEYS.SALES,
     name: 'Vendedor',
     description: 'Atende clientes, registra negociações e consulta estoque.',
-    permissions: [PERMISSIONS.INVENTORY_VIEW, PERMISSIONS.DASHBOARD_VIEW],
+    permissions: [
+      PERMISSIONS.INVENTORY_VIEW,
+      PERMISSIONS.CUSTOMERS_VIEW,
+      PERMISSIONS.CUSTOMERS_MANAGE,
+      PERMISSIONS.SALES_CREATE,
+      PERMISSIONS.DASHBOARD_VIEW,
+    ],
   },
   {
     key: SYSTEM_ROLE_KEYS.FINANCE,
@@ -147,6 +201,11 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: [
       PERMISSIONS.INVENTORY_VIEW,
       PERMISSIONS.INVENTORY_VIEW_COSTS,
+      PERMISSIONS.CUSTOMERS_VIEW,
+      PERMISSIONS.SALES_VIEW_ALL,
+      PERMISSIONS.FINANCE_VIEW,
+      PERMISSIONS.FINANCE_MANAGE,
+      PERMISSIONS.COMMISSIONS_VIEW_ALL,
       PERMISSIONS.DASHBOARD_VIEW,
       PERMISSIONS.DASHBOARD_FINANCIAL,
     ],

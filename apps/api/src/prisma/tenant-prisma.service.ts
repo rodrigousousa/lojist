@@ -16,6 +16,13 @@ export const TENANT_MODELS = new Set<string>([
   'Vehicle',
   'VehiclePhoto',
   'VehicleEvent',
+  'Customer',
+  'Sale',
+  'SalePayment',
+  'FinancialCategory',
+  'FinancialEntry',
+  'CommissionRule',
+  'Commission',
 ]);
 
 const WHERE_OPS = new Set([

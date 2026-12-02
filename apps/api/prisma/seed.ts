@@ -74,6 +74,8 @@ async function seedDemo() {
     await tx.purchasePolicy.create({
       data: { companyId: company.id, version: 1, marginType: 'FIXED', minDiscountCents: 500_000, isCurrent: true, createdById: adminId, createdByName: 'Ana Proprietária', notes: 'Política inicial de demonstração.' },
     });
+    await tx.commissionRule.create({ data: { companyId: company.id, userId: null, type: 'PERCENT_PROFIT', valueBps: 1000, updatedById: adminId } });
+    await tx.customer.create({ data: { companyId: company.id, name: 'Cliente Demonstração', phone: '11999999999', email: 'cliente@exemplo.com', createdById: adminId, notes: 'Cliente fictício de demonstração.' } });
     const demo = [
       { brand: 'Volkswagen', model: 'T-Cross', version: '1.0 200 TSI Comfortline', yearManufacture: 2022, yearModel: 2023, mileage: 28_500, color: 'Branco', fuel: 'FLEX', transmission: 'AUTOMATIC', listPriceCents: 12_990_000, acquisitionCents: 11_200_000, status: 'AVAILABLE', branchId: matriz.id, plate: 'DEM1A23' },
       { brand: 'Toyota', model: 'Corolla', version: '2.0 XEi', yearManufacture: 2021, yearModel: 2021, mileage: 45_200, color: 'Prata', fuel: 'FLEX', transmission: 'CVT', listPriceCents: 13_490_000, acquisitionCents: 11_900_000, status: 'PREPARING', branchId: matriz.id, plate: 'DEM2B34' },
