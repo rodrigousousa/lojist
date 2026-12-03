@@ -2,178 +2,131 @@
  * Conteúdo da página de apresentação comercial (/).
  *
  * REGRA DO PROJETO: sempre que uma funcionalidade relevante for entregue,
- * atualize este arquivo — inclua o recurso em FEATURES/HIGHLIGHTS e retire-o
- * de COMING_SOON. Mostre apenas o que de fato está implementado.
+ * atualize este arquivo (etapas, recursos, "Em breve"). Mostre apenas o que
+ * de fato está implementado. Exemplos aparecem como ilustrativos.
+ *
+ * Itens com `aPreencher: true` dependem de informação comercial da Ralyze Tech.
  */
-import type { LucideIcon } from 'lucide-react';
-import {
-  BadgeDollarSign,
-  BarChart3,
-  Building2,
-  Camera,
-  Car,
-  ClipboardCheck,
-  Coins,
-  Contact,
-  FileText,
-  Handshake,
-  History,
-  Kanban,
-  KeyRound,
-  Landmark,
-  MessageCircle,
-  Moon,
-  Percent,
-  Repeat,
-  ShieldCheck,
-  Smartphone,
-  Users,
-} from 'lucide-react';
 
-export interface Feature {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  points?: string[];
-}
+/** Contato comercial. Enquanto nulo, a página mostra "a preencher". */
+export const CONTACT = {
+  whatsapp: null as string | null, // ex.: '5511999999999'
+  email: null as string | null,
+  cnpj: null as string | null,
+};
 
-/** Diferenciais em destaque logo abaixo do topo. */
-export const HIGHLIGHTS: Feature[] = [
-  { icon: Camera, title: 'Placa pela câmera', description: 'Aponte o celular para a placa e ela é lida em segundos. Ou digite, se preferir.' },
-  { icon: Percent, title: 'FIPE + política da loja', description: 'Veja na hora se o preço atende ao desconto mínimo que você definiu.' },
-  { icon: Kanban, title: 'Funil de vendas', description: 'Leads, visitas e retornos organizados, do primeiro contato à venda concluída.' },
-  { icon: Repeat, title: 'Venda com troca', description: 'O carro de troca é avaliado pelo mesmo critério e entra no estoque sozinho.' },
-  { icon: Coins, title: 'Comissão automática', description: 'Calculada ao concluir a venda, conforme a regra da loja ou do vendedor.' },
+export const NAV = [
+  { href: '#plataforma', label: 'Plataforma' },
+  { href: '#avaliacao', label: 'Avaliação' },
+  { href: '#funil', label: 'Funil' },
+  { href: '#planos', label: 'Planos' },
 ];
 
-/** Etapas da avaliação inteligente. */
-export const EVALUATION_STEPS = [
-  { title: 'Fotografe a placa', description: 'A câmera do celular reconhece placas no padrão antigo e Mercosul. Você confirma antes de usar.' },
-  { title: 'Confira a FIPE', description: 'Selecione a versão correta na tabela FIPE e veja o valor de referência e o mês da tabela.' },
-  { title: 'Informe o preço', description: 'Digite o valor pedido pelo vendedor e, durante a conversa, o valor negociado.' },
-  { title: 'Decida com segurança', description: 'Dentro ou fora da política, preço máximo permitido e quanto ainda falta negociar.' },
+export const HERO = {
+  title: ['Cada veículo,', 'da entrada à venda.'],
+  text: 'Avaliação pela placa, estoque, vendas, funil de clientes, financeiro e comissões num sistema só.',
+};
+
+/** Etapas do painel: os mesmos status do estoque do sistema. */
+export const BOARD_STAGES = ['AVALIAÇÃO', 'DOCUMENTOS', 'PREPARAÇÃO', 'DISPONÍVEL', 'RESERVADO', 'VENDIDO'] as const;
+export const BOARD_STORES = ['MATRIZ', 'CENTRO', 'SUL'] as const;
+
+export const FLOW = {
+  title: ['Um sistema só,', 'do contato à comissão.'],
+  text: 'O cliente entra pelo funil, o veículo entra pela avaliação, e a venda sai com a comissão calculada. Cada etapa alimenta a seguinte, sem planilha no meio.',
+  steps: [
+    { name: 'Atendimento', text: 'Leads, visitas e funil de vendas.' },
+    { name: 'Avaliação', text: 'Placa pela câmera, FIPE e política da loja.' },
+    { name: 'Compra', text: 'Entrada no estoque e conta a pagar ao vendedor.' },
+    { name: 'Estoque', text: 'Fotos, despesas e margem de cada veículo.' },
+    { name: 'Venda', text: 'Proposta, troca, financiamento e PIX.' },
+    { name: 'Financeiro', text: 'Recebíveis, pagamentos e fluxo de caixa.' },
+    { name: 'Comissão', text: 'Calculada na conclusão da venda.' },
+  ],
+};
+
+export const EVALUATION = {
+  title: ['Comece', 'pela placa.'],
+  text: 'Fotografe ou digite a placa, confira a FIPE e informe o preço. O Lojist mostra na hora se a compra cabe na política que você definiu.',
+  /** Política de exemplo: desconto mínimo fixo sobre a FIPE, em centavos. */
+  examplePolicyCents: 500_000,
+  steps: [
+    { key: 'fipe', name: 'FIPE', suffix: 'FIPE' },
+    { key: 'politica', name: 'Política da loja', suffix: 'política' },
+    { key: 'maximo', name: 'Preço máximo', suffix: 'máximo' },
+    { key: 'resultado', name: 'Resultado', suffix: 'resultado' },
+  ],
+  note: 'A avaliação indica se o preço atende à política da sua loja. Não é garantia de lucro.',
+};
+
+export const FUNNEL = {
+  title: ['Nenhum cliente', 'esquecido.'],
+  text: 'Cada interessado vira um lead com origem e vendedor. Ligações, visitas e retornos ficam no histórico, e o funil anda sozinho até a venda.',
+  stages: ['Novo lead', 'Em atendimento', 'Visita agendada', 'Proposta', 'Negociação'],
+  /** Leads ilustrativos já distribuídos no funil. */
+  leads: [
+    { name: 'Marina', source: 'Instagram', stage: 0 },
+    { name: 'Diego', source: 'Portal', stage: 0 },
+    { name: 'Luana', source: 'WhatsApp', stage: 1 },
+    { name: 'Otávio', source: 'Indicação', stage: 2 },
+    { name: 'Bianca', source: 'Site', stage: 3 },
+    { name: 'Renato', source: 'Visita à loja', stage: 4 },
+  ],
+  /** Lead que percorre o funil na animação, com os eventos reais do sistema. */
+  walker: { name: 'Paula', source: 'Instagram', events: ['Ligação registrada', 'Visita sábado 10h', 'Proposta nº 1', 'Venda concluída'] },
+  footnote: 'Taxa de conversão, origem dos leads e motivos de perda no painel do dono.',
+};
+
+export const BRANCHES = {
+  title: ['Uma loja ou', 'uma rede.'],
+  text: 'Cada filial com seu estoque e sua equipe; a matriz vê tudo. Precisou do veículo em outra loja? Transfira com um toque, e o histórico registra.',
+  moving: { plate: 'RST4G56', price: 'R$ 61.500', from: 2, to: 1 },
+  stores: [
+    { name: 'Matriz', count: 12, rows: [['QRT4E21', 'R$ 84.900'], ['MNK2B87', 'R$ 112.400'], ['FGH6J34', 'R$ 47.800'], ['PLA9C10', 'R$ 73.200']] },
+    { name: 'Centro', count: 12, rows: [['BXT3F45', 'R$ 58.900'], ['KDR7A22', 'R$ 95.300'], ['TWE1H68', 'R$ 66.700']] },
+    { name: 'Sul', count: 12, rows: [['JHL8D19', 'R$ 39.900'], ['ZAP5K73', 'R$ 128.600'], ['CVB2M04', 'R$ 52.100']] },
+  ],
+};
+
+/**
+ * Planos: limites reais controlados pelo sistema (filiais, usuários e
+ * avaliações por mês). PREÇOS E DESCONTO ANUAL A PREENCHER pela Ralyze Tech.
+ */
+export const PLANS = {
+  title: ['Escolha', 'o tamanho.'],
+  aPreencher: true,
+  annualDiscountLabel: '−20%',
+  defaultIndex: 1,
+  items: [
+    { name: 'Essencial', spec: '1 loja · até 3 usuários · 100 avaliações/mês', monthly: 299, annual: 239 },
+    { name: 'Profissional', spec: 'até 2 lojas · até 10 usuários · 500 avaliações/mês', monthly: 599, annual: 479 },
+    { name: 'Rede', spec: 'até 10 lojas · até 50 usuários · avaliações ilimitadas', monthly: 1299, annual: 1039 },
+  ],
+  footnote: 'Todos os planos com todos os módulos: CRM, avaliação, estoque, vendas, financeiro e comissões.',
+};
+
+/** Só números verdadeiros. */
+export const NUMBERS = [
+  { value: '1 foto', caption: ['para identificar a placa.', 'A leitura acontece no próprio celular.'] },
+  { value: '0 planilha', caption: ['da compra à comissão.', 'Contas e comissões saem da própria operação.'] },
 ];
 
-/** Ciclo completo da operação. */
-export const CYCLE = [
-  { icon: Kanban, title: 'Atendimento', description: 'Leads, visitas e funil de vendas' },
-  { icon: ClipboardCheck, title: 'Avaliação', description: 'Placa, FIPE e política de compra' },
-  { icon: Car, title: 'Compra e estoque', description: 'Entrada sem redigitar, conta a pagar e despesas no custo' },
-  { icon: Handshake, title: 'Venda', description: 'Proposta, troca, financiamento e PIX' },
-  { icon: Landmark, title: 'Financeiro', description: 'Recebíveis, pagamentos e fluxo de caixa' },
-  { icon: Coins, title: 'Comissão', description: 'Gerada e paga pelo financeiro' },
-];
+export const SECURITY = {
+  title: ['Cada loja vê', 'só o que é dela.'],
+  text: 'Dados isolados por empresa, permissões por função e histórico das operações sensíveis. O vendedor não vê o custo; o dono vê tudo.',
+  points: ['Política de compra com versões', 'Exceções só com o Administrador', 'Auditoria de preço, compra, venda e permissões'],
+};
 
-/** Grade completa de recursos. */
-export const FEATURES: Feature[] = [
-  {
-    icon: ClipboardCheck,
-    title: 'Avaliação inteligente',
-    description: 'Avalie oportunidades de compra em minutos, diante do veículo.',
-    points: ['Leitura de placa pela câmera ou digitação', 'Consulta à tabela FIPE com escolha da versão', 'Resultado ao vivo: dentro ou fora da política', 'Histórico de todas as avaliações'],
-  },
-  {
-    icon: Percent,
-    title: 'Política de compra',
-    description: 'O proprietário define quanto abaixo da FIPE a loja aceita comprar.',
-    points: ['Desconto mínimo em reais ou em percentual', 'Cada alteração gera uma nova versão', 'Avaliações antigas mantêm a regra da época', 'Exceções só com autorização do Administrador'],
-  },
-  {
-    icon: Car,
-    title: 'Gestão de estoque',
-    description: 'Todos os veículos, da negociação à venda, em um só lugar.',
-    points: ['Fotos tiradas direto do celular', 'Status, filtros e busca por placa', 'Custo total e margem esperada por carro', 'Transferência entre filiais'],
-  },
-  {
-    icon: Handshake,
-    title: 'Vendas',
-    description: 'Da proposta à venda concluída, sem planilhas paralelas.',
-    points: ['Várias formas de pagamento na mesma venda', 'Veículo na troca avaliado pela política', 'Conclusão baixa o estoque automaticamente', 'Lucro bruto calculado em cada venda'],
-  },
-  {
-    icon: Landmark,
-    title: 'Financeiro',
-    description: 'Contas geradas automaticamente pela operação.',
-    points: ['Contas a pagar e a receber com parcelas', 'Baixa, estorno e categorias', 'Despesas de preparação por veículo', 'Fluxo de caixa realizado e previsto'],
-  },
-  {
-    icon: Coins,
-    title: 'Comissões',
-    description: 'Regra clara, cálculo automático, zero discussão.',
-    points: ['% do preço, % do lucro ou valor fixo', 'Regra específica por vendedor', 'Cada vendedor acompanha as suas', 'Pagamento integrado ao financeiro'],
-  },
-  {
-    icon: BarChart3,
-    title: 'Painel do proprietário',
-    description: 'Os números que importam, atualizados a cada operação.',
-    points: ['Vendas e lucro do mês', 'Faturamento mensal e ranking de vendedores', 'Funil, leads do mês e taxa de conversão', 'Contas em aberto e vencidas', 'Estoque por status e resultado das avaliações'],
-  },
-  {
-    icon: Kanban,
-    title: 'CRM e funil de vendas',
-    description: 'Nenhum interessado esquecido: cada atendimento acompanhado até a venda.',
-    points: ['Funil visual: arraste o lead de etapa', 'Ligação, WhatsApp, visitas e retornos agendados', 'Agenda com compromissos atrasados em destaque', 'Proposta gerada a partir do lead; venda concluída marca o ganho', 'Origem dos leads, motivos de perda e taxa de conversão'],
-  },
-  {
-    icon: Contact,
-    title: 'Clientes',
-    description: 'Cadastro rápido de compradores, inclusive durante o atendimento e a venda.',
-    points: ['Busca por nome, telefone ou CPF', 'Histórico de compras e oportunidades'],
-  },
-  {
-    icon: KeyRound,
-    title: 'Equipe e permissões',
-    description: 'Cada pessoa vê e faz apenas o que precisa.',
-    points: ['Administrador, Gerente, Vendedor e Financeiro', 'Funções personalizadas', 'Custo de aquisição oculto para quem não deve ver', 'Acesso por filial'],
-  },
-  {
-    icon: Building2,
-    title: 'Filiais',
-    description: 'Preparada para uma loja ou para uma rede.',
-    points: ['Estoque e equipe por unidade', 'Transferência de veículos entre filiais'],
-  },
-  {
-    icon: History,
-    title: 'Auditoria',
-    description: 'Quem fez o quê e quando, nas operações importantes.',
-    points: ['Mudanças de política, preço e permissões', 'Compras, vendas e lançamentos financeiros'],
-  },
-  {
-    icon: Smartphone,
-    title: 'Feita para o celular',
-    description: 'Use no computador da loja ou no celular, no pátio.',
-    points: ['Telas adaptadas ao celular', 'Resultado da avaliação sempre visível', 'Tema claro e escuro'],
-  },
-];
+export const INTEREST = {
+  title: ['Quer ver o Lojist', 'na sua loja?'],
+};
 
-export const AUDIENCES = [
-  { icon: Car, title: 'Lojas de seminovos', description: 'Mais agilidade para comprar bem e controlar cada carro do pátio.' },
-  { icon: Building2, title: 'Concessionárias multimarcas', description: 'Política de compra padronizada, equipe organizada e margem visível.' },
-  { icon: Users, title: 'Redes com filiais', description: 'Estoque, vendas e indicadores por unidade, com gestão centralizada.' },
-];
+/** Itens do roadmap. Retire daqui quando entregar. */
+export const COMING_SOON = ['Dados do veículo pela placa', 'Contratos e documentos', 'WhatsApp integrado', 'Conciliação e DRE', 'Aplicativo instalável'];
 
-export const TRUST: Feature[] = [
-  { icon: ShieldCheck, title: 'Dados isolados por empresa', description: 'Cada loja acessa somente os próprios dados, com isolamento aplicado em todas as consultas.' },
-  { icon: KeyRound, title: 'Acesso controlado', description: 'Permissões por função, bloqueio após tentativas de senha e sessões protegidas.' },
-  { icon: History, title: 'Histórico preservado', description: 'Políticas versionadas e trilha de auditoria das operações sensíveis.' },
-  { icon: Moon, title: 'Sem instalação', description: 'Funciona no navegador do computador e do celular.' },
-];
-
-/** Itens do roadmap divulgados como "em breve". Retire daqui quando entregar. */
-export const COMING_SOON: Feature[] = [
-  { icon: Car, title: 'Dados do veículo pela placa', description: 'Marca, modelo e versão preenchidos automaticamente a partir da placa.' },
-  { icon: FileText, title: 'Contratos e documentos', description: 'Geração de contratos e documentos da venda.' },
-  { icon: MessageCircle, title: 'Integração com WhatsApp', description: 'Atendimento e envio de propostas pelo WhatsApp.' },
-  { icon: BadgeDollarSign, title: 'Conciliação e DRE', description: 'Conciliação bancária e demonstrativo de resultados.' },
-  { icon: Smartphone, title: 'Aplicativo para celular', description: 'App instalável para iOS e Android.' },
-];
-
-export const FAQ = [
-  { q: 'Preciso instalar alguma coisa?', a: 'Não. A Lojist funciona no navegador, no computador e no celular.' },
-  { q: 'Como funciona a leitura da placa?', a: 'Pelo celular, você aponta a câmera para a placa e o sistema reconhece os caracteres no próprio aparelho, sem enviar a foto a terceiros. Você sempre confirma ou corrige antes de usar. Também é possível digitar ou escolher uma foto.' },
-  { q: 'A avaliação diz se devo comprar o carro?', a: 'Ela mostra se o preço atende à política de compra definida pela sua loja em relação à FIPE. É uma referência objetiva para a negociação, não uma garantia de lucro nem recomendação de investimento.' },
-  { q: 'De onde vem o valor FIPE?', a: 'A plataforma consulta a tabela FIPE por meio de um fornecedor de dados. Se a consulta estiver indisponível, você pode informar o valor manualmente e a avaliação registra essa origem.' },
-  { q: 'Como funciona o funil de vendas?', a: 'Cada interessado vira um lead com origem, vendedor responsável e veículo de interesse. Ligações, mensagens, visitas e retornos ficam no histórico, a agenda mostra os compromissos do dia e o lead avança de etapa até a proposta e a venda — que, ao ser concluída, marca o lead como ganho automaticamente.' },
-  { q: 'Meus vendedores veem o custo dos carros?', a: 'Só se você permitir. O custo de aquisição, o lucro e o financeiro ficam ocultos para quem não tem permissão.' },
-  { q: 'Funciona para lojas com mais de uma unidade?', a: 'Sim. Você cadastra filiais, define quem acessa cada uma e transfere veículos entre elas.' },
-];
+export const FOOTER = [
+  { title: 'Plataforma', links: [['Avaliação pela placa', '#avaliacao'], ['Estoque', '#plataforma'], ['Vendas e troca', '#plataforma']] },
+  { title: 'Gestão', links: [['Funil de vendas', '#funil'], ['Financeiro', '#plataforma'], ['Comissões', '#plataforma']] },
+  { title: 'Lojist', links: [['Planos', '#planos'], ['Filiais', '#filiais'], ['Segurança', '#seguranca']] },
+  { title: 'Acesso', links: [['Entrar', '/login'], ['Falar com vendas', '#interesse']] },
+] as const;

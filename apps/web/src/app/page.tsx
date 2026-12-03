@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { LandingPage } from '@/components/landing/landing-page';
+import { LojistLanding } from '@/components/landing/lojist-landing';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Lojist — Gestão completa para lojas e concessionárias de veículos' },
+  title: { absolute: 'Lojist — gestão completa para lojas de veículos' },
   description:
-    'Avaliação de veículos por placa e FIPE com a política de compra da sua loja, estoque, vendas com troca, financeiro e comissões em uma única plataforma.',
+    'Funil de clientes, avaliação pela placa com FIPE e política de compra, estoque, vendas, financeiro e comissões para lojas de veículos, num sistema só.',
   openGraph: {
     title: 'Lojist — Gestão completa para lojas de veículos',
     description: 'Compre melhor, venda mais e saiba quanto cada carro dá de lucro.',
@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 
 /** Apresentação comercial exibida antes do login. */
 export default function Home() {
-  return <LandingPage />;
+  return <LojistLanding />;
 }

@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"(web) sem testes unit\u00e1rios ainda\"",
+    "test": "echo \"(web) sem testes unitários ainda\"",
     "predev": "node scripts/copy-ocr-assets.mjs",
     "prebuild": "node scripts/copy-ocr-assets.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "5.3.0",
     "@lojist/shared": "workspace:*",
     "clsx": "2.1.1",
+    "lenis": "1.3.26",
     "lucide-react": "0.544.0",
     "next": "15.5.4",
     "react": "19.1.1",
