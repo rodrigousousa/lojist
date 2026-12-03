@@ -24,9 +24,10 @@ Faça **nesta ordem**. Leva uns 20 minutos. Funciona pelo celular, mas é mais c
    - Postgres: 16 ou 17
    - Região: **AWS São Paulo (sa-east-1)** se aparecer; senão, **US East**.
 3. Na tela do projeto, clique em **Connect** (ou **Connection string**).
-4. **Desligue** a opção **Connection pooling** (ou escolha a versão "direct").
-5. Copie o texto que começa com `postgresql://...` e termina com `?sslmode=require`.
-   **Guarde — é a senha do banco. Não compartilhe.**
+4. Copie **as duas** versões (cada uma começa com `postgresql://` e termina com `?sslmode=require`):
+   - **com pooling** (o endereço tem `-pooler` no meio) → será a `DATABASE_URL`;
+   - **sem pooling / direct** (sem `-pooler`) → será a `DATABASE_URL_UNPOOLED`, usada nas migrações.
+5. **Guarde — são a senha do banco. Não compartilhe nem cole em chats.**
 
 ## 2. API — Render
 
@@ -35,7 +36,8 @@ Faça **nesta ordem**. Leva uns 20 minutos. Funciona pelo celular, mas é mais c
 3. Escolha o repositório **rodrigousousa/lojist**. O Render lê o arquivo `render.yaml` e mostra o serviço **lojist-api** (plano **Free**).
    - Se pedir a branch, escolha `claude/lojist-project-continue-79aijt`.
 4. Ele vai pedir alguns valores:
-   - `DATABASE_URL` → cole o texto do Neon (passo 1.5).
+   - `DATABASE_URL` → a connection string **com pooling** (com `-pooler`).
+   - `DATABASE_URL_UNPOOLED` → a connection string **direta** (sem `-pooler`).
    - `WEB_ORIGIN` → por enquanto escreva `https://exemplo.vercel.app` (você troca no passo 4).
    - `SEED_SUPERADMIN_EMAIL` → o seu e-mail (vai ser o login do **Super Admin** da Ralyze).
    - `SEED_SUPERADMIN_PASSWORD` → uma senha forte (mínimo 10 caracteres, com letras e números). **Anote.**
@@ -94,3 +96,7 @@ O Render gratuito "dorme" depois de 15 minutos sem uso. Para evitar a espera:
 ## Atualizações
 
 Cada vez que um novo código for enviado para a branch, **Render e Vercel republicam sozinhos**. As migrações do banco rodam automaticamente na inicialização da API.
+
+## Desenvolvimento com o Neon (opcional)
+
+O projeto já está vinculado ao Neon (`neon.ts` e `.neon`). Com o CLI autenticado, `neon env pull` grava `DATABASE_URL` e `DATABASE_URL_UNPOOLED` em `.env.local` na raiz; a API e o seed leem esse arquivo automaticamente em desenvolvimento (sem sobrescrever variáveis já definidas). O `.env.local` nunca vai para o Git.

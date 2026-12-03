@@ -11,9 +11,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Neon: DATABASE_URL é a conexão com pooling (hostname com "-pooler"), usada
+// pela aplicação; DATABASE_URL_UNPOOLED é a conexão direta, usada pelo Prisma
+// Migrate (migrações pelo pooler falham). Localmente, as duas podem ser iguais.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ======================================================================

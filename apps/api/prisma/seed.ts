@@ -7,6 +7,9 @@
  *    não possuem FIPE e estão marcados como demonstração.
  */
 import { PrismaClient } from '@prisma/client';
+import { loadLocalEnv } from '../src/env';
+
+loadLocalEnv();
 import * as bcrypt from 'bcryptjs';
 import { DEFAULT_ROLES, SYSTEM_ROLE_KEYS } from '@lojist/shared';
 

@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { loadLocalEnv } from './env';
+loadLocalEnv();
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { cleanupOpenApiDoc } from 'nestjs-zod';

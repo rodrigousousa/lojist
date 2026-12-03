@@ -21,6 +21,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://lojist:lojist@localhost:5432/lojist_test?schema=public
       DATABASE_URL: postgresql://lojist:lojist@localhost:5432/lojist_test?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://lojist:lojist@localhost:5432/lojist_test?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
