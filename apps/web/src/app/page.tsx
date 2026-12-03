@@ -1,21 +1,19 @@
-'use client';
+import type { Metadata } from 'next';
+import { LandingPage } from '@/components/landing/landing-page';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
-import { Spinner } from '@/components/ui';
+export const metadata: Metadata = {
+  title: { absolute: 'Lojist — Gestão completa para lojas e concessionárias de veículos' },
+  description:
+    'Avaliação de veículos por placa e FIPE com a política de compra da sua loja, estoque, vendas com troca, financeiro e comissões em uma única plataforma.',
+  openGraph: {
+    title: 'Lojist — Gestão completa para lojas de veículos',
+    description: 'Compre melhor, venda mais e saiba quanto cada carro dá de lucro.',
+    type: 'website',
+    locale: 'pt_BR',
+  },
+};
 
+/** Apresentação comercial exibida antes do login. */
 export default function Home() {
-  const { session, loading } = useAuth();
-  const router = useRouter();
-  useEffect(() => {
-    if (loading) return;
-    if (!session) router.replace('/login');
-    else router.replace(session.user.platformRole === 'SUPER_ADMIN' ? '/plataforma' : '/painel');
-  }, [session, loading, router]);
-  return (
-    <div className="grid min-h-dvh place-items-center">
-      <Spinner />
-    </div>
-  );
+  return <LandingPage />;
 }
