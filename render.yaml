@@ -5,7 +5,7 @@ services:
     name: lojist-api
     runtime: node
     plan: free
-    region: oregon
+    region: virginia # mais próxima do banco Neon em São Paulo (sa-east-1)
     branch: claude/lojist-project-continue-79aijt
     buildCommand: >-
       corepack enable &&
