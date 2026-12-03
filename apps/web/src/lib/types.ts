@@ -172,6 +172,7 @@ export interface Sale {
   vehicle: { id: string; brand: string; model: string; version: string | null; yearModel: number | null; plate: string | null; status: import('@lojist/shared').VehicleStatus; listPriceCents: number | null; acquisitionCents: number | null; fipeValueCents: number | null };
   customerId: string | null;
   customer: Customer | null;
+  lead?: { id: string; stage: import('@lojist/shared').LeadStage; source: import('@lojist/shared').LeadSource } | null;
   sellerId: string;
   sellerName: string;
   priceCents: number;
@@ -217,4 +218,50 @@ export interface FinancialCategory {
   name: string;
   type: 'RECEIVABLE' | 'PAYABLE';
   isSystem: boolean;
+}
+
+export interface Lead {
+  id: string;
+  stage: import('@lojist/shared').LeadStage;
+  source: import('@lojist/shared').LeadSource;
+  branchId: string | null;
+  branch?: { id: string; name: string } | null;
+  customerId: string;
+  customer: { id: string; name: string; phone: string | null; email: string | null };
+  assignedToId: string | null;
+  assignedToName: string | null;
+  vehicleId: string | null;
+  vehicle: { id: string; brand: string; model: string; yearModel: number | null; plate: string | null; listPriceCents: number | null; status: import('@lojist/shared').VehicleStatus } | null;
+  interest: string | null;
+  budgetCents: number | null;
+  hasTradeIn: boolean;
+  nextActionAt: string | null;
+  lastInteractionAt: string | null;
+  stageChangedAt: string;
+  lostReason: string | null;
+  createdByName: string;
+  createdAt: string;
+  overdue?: boolean;
+  interactions?: LeadInteraction[];
+  sales?: { id: string; number: number; status: 'PROPOSAL' | 'COMPLETED' | 'CANCELED'; priceCents: number; createdAt: string }[];
+}
+
+export interface LeadInteraction {
+  id: string;
+  type: import('@lojist/shared').InteractionType;
+  content: string | null;
+  scheduledAt: string | null;
+  done: boolean;
+  doneAt: string | null;
+  userName: string;
+  createdAt: string;
+}
+
+export interface CrmMetrics {
+  createdThisMonth: number;
+  wonThisMonth: number;
+  lostThisMonth: number;
+  conversionBps: number | null;
+  openByStage: Partial<Record<import('@lojist/shared').LeadStage, number>>;
+  bySource: { source: import('@lojist/shared').LeadSource; count: number }[];
 }

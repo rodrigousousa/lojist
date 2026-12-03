@@ -121,7 +121,7 @@ export function LandingPage() {
 
       {/* Diferenciais */}
       <section id="destaques" className="relative z-10 mx-auto -mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {HIGHLIGHTS.map((h, i) => {
             const Icon = h.icon;
             return (
@@ -182,7 +182,7 @@ export function LandingPage() {
       {/* Ciclo completo */}
       <section id="ciclo" className="scroll-mt-16 bg-[#0b1430] py-24 text-white lg:py-32">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal><SectionTitle dark eyebrow="Operação completa" title="Da avaliação à comissão, tudo conectado." description="Cada etapa alimenta a próxima. A compra gera a conta a pagar, a venda gera os recebíveis e a comissão, e o lucro de cada carro aparece sem planilha." /></Reveal>
+          <Reveal><SectionTitle dark eyebrow="Operação completa" title="Do primeiro contato à comissão, tudo conectado." description="Cada etapa alimenta a próxima. O lead vira proposta, a compra gera a conta a pagar, a venda gera os recebíveis e a comissão, e o lucro de cada carro aparece sem planilha." /></Reveal>
           <div className="relative mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <div className="absolute top-7 right-[8%] left-[8%] hidden h-px bg-gradient-to-r from-transparent via-white/25 to-transparent lg:block" />
             {CYCLE.map((c, i) => {

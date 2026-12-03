@@ -39,9 +39,10 @@ function newRow(method: PaymentMethod = 'PIX', amountCents: number | null = null
   return { key: seq++, method, amountCents, dueDate: todayInput(method === 'FINANCING' ? 30 : 0), installments: 1, received: IMMEDIATE.includes(method), institution: '', tradeInEvaluationId: '' };
 }
 
-export function SaleForm({ existing, initialVehicleId }: { existing?: Sale; initialVehicleId?: string | null }) {
+export function SaleForm({ existing, initialVehicleId, leadId }: { existing?: Sale; initialVehicleId?: string | null; leadId?: string | null }) {
   const router = useRouter();
   const opts = useApi<Options>('/sales/options');
+  const lead = useApi<{ id: string; customer: Customer; assignedToId: string | null }>(leadId && !existing ? `/leads/${leadId}` : null);
   const [vehicleId, setVehicleId] = useState(existing?.vehicleId ?? initialVehicleId ?? '');
   const [price, setPrice] = useState<number | null>(existing?.priceCents ?? null);
   const [customer, setCustomer] = useState<Customer | null>(existing?.customer ?? null);
@@ -74,8 +75,14 @@ export function SaleForm({ existing, initialVehicleId }: { existing?: Sale; init
     if (!existing && vehicle && price === null && vehicle.listPriceCents) setPrice(vehicle.listPriceCents);
   }, [vehicle, existing, price]);
   useEffect(() => {
-    if (!sellerId && opts.data?.sellers.length) setSellerId(opts.data.sellers[0].id);
-  }, [opts.data, sellerId]);
+    if (sellerId || !opts.data?.sellers.length) return;
+    if (leadId && !existing && !lead.data) return; // aguarda o lead para usar o vendedor responsável
+    const fromLead = lead.data?.assignedToId && opts.data.sellers.find((x) => x.id === lead.data!.assignedToId);
+    setSellerId(fromLead ? fromLead.id : opts.data.sellers[0].id);
+  }, [opts.data, sellerId, lead.data, leadId, existing]);
+  useEffect(() => {
+    if (lead.data && !customer) setCustomer(lead.data.customer as Customer);
+  }, [lead.data, customer]);
 
   const paid = rows.reduce((a, r) => a + (r.amountCents ?? 0), 0);
   const remaining = (price ?? 0) - paid;
@@ -94,6 +101,7 @@ export function SaleForm({ existing, initialVehicleId }: { existing?: Sale; init
     setError(null);
     const payload = {
       vehicleId,
+      leadId: existing ? undefined : leadId ?? null,
       customerId: customer?.id ?? null,
       sellerId: sellerId || null,
       priceCents: price ?? 0,
@@ -122,8 +130,9 @@ export function SaleForm({ existing, initialVehicleId }: { existing?: Sale; init
   if (opts.loading && !opts.data) return <div className="grid place-items-center py-20"><Spinner /></div>;
 
   return (
-    <div className="grid gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
+    <div className="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
       <div className="space-y-6">
+        {lead.data && <Notice tone="brand">Proposta vinculada ao lead de {lead.data.customer.name}. Ao registrar, o lead vai para a etapa &ldquo;Proposta&rdquo;; ao concluir a venda, fica como ganho.</Notice>}
         <Card>
           <CardHeader title="Veículo e preço" />
           <div className="grid gap-4 p-5 sm:grid-cols-[1fr_200px]">

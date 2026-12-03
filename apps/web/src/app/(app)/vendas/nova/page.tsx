@@ -7,7 +7,7 @@ import { SaleForm } from '@/components/sale-form';
 
 function NewSale() {
   const params = useSearchParams();
-  return <SaleForm initialVehicleId={params.get('vehicleId')} />;
+  return <SaleForm initialVehicleId={params.get('vehicleId')} leadId={params.get('leadId')} />;
 }
 
 export default function NewSalePage() {

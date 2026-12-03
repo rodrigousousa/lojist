@@ -15,6 +15,7 @@ interface Summary {
     months: { month: string; count: number; revenueCents: number; grossProfitCents: number | null }[];
     ranking: { sellerId: string; sellerName: string; count: number; revenueCents: number }[];
   };
+  crm: null | import('@/lib/types').CrmMetrics;
   finance: null | { receivableOpen: { amountCents: number; count: number }; receivableOverdue: { amountCents: number; count: number }; payableOpen: { amountCents: number; count: number }; payableOverdue: { amountCents: number; count: number } };
   inventory: {
     inStock: number; available: number; byStatus: Partial<Record<VehicleStatus, number>>;
@@ -133,6 +134,8 @@ export default function DashboardPage() {
             )}
           </div>
 
+          {data.crm && <CrmCard crm={data.crm} />}
+
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader title="Resultado das avaliações" description="Todas as avaliações registradas, por situação em relação à política de compra." />
@@ -200,5 +203,36 @@ function SalesBars({ months }: { months: Summary['sales']['months'] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function CrmCard({ crm }: { crm: import('@/lib/types').CrmMetrics }) {
+  const stages = ['NEW', 'IN_SERVICE', 'VISIT_SCHEDULED', 'PROPOSAL', 'NEGOTIATION'] as const;
+  const labels = { NEW: 'Novo lead', IN_SERVICE: 'Em atendimento', VISIT_SCHEDULED: 'Visita agendada', PROPOSAL: 'Proposta', NEGOTIATION: 'Negociação' };
+  const max = Math.max(1, ...stages.map((s) => crm.openByStage[s] ?? 0));
+  const sourceLabels: Record<string, string> = { WALK_IN: 'Visita à loja', PHONE: 'Telefone', WHATSAPP: 'WhatsApp', INSTAGRAM: 'Instagram', FACEBOOK: 'Facebook', WEBSITE: 'Site', MARKETPLACE: 'Portal de anúncios', REFERRAL: 'Indicação', RETURNING: 'Cliente da loja', OTHER: 'Outro' };
+  return (
+    <Card>
+      <CardHeader title="Funil de vendas (CRM)" description="Oportunidades em aberto por etapa e desempenho do mês." action={<Link href="/crm" className="text-sm text-brand hover:underline">Abrir funil</Link>} />
+      <div className="grid gap-6 p-5 lg:grid-cols-[1fr_1fr_1fr]">
+        <ul className="space-y-2.5 lg:col-span-2">
+          {stages.map((s) => {
+            const n = crm.openByStage[s] ?? 0;
+            return (
+              <li key={s} className="grid grid-cols-[130px_1fr_32px] items-center gap-3 text-sm" title={`${labels[s]}: ${n}`}>
+                <span className="truncate text-muted">{labels[s]}</span>
+                <div className="h-2 rounded bg-surface-2">{n > 0 && <div className="h-2 rounded bg-brand" style={{ width: `${(n / max) * 100}%` }} />}</div>
+                <span className="tabular text-right font-medium">{n}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <dl className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-1">
+          <div><dt className="text-xs text-muted">Leads no mês</dt><dd className="tabular text-xl font-semibold">{crm.createdThisMonth}</dd></div>
+          <div><dt className="text-xs text-muted">Conversão no mês</dt><dd className="tabular text-xl font-semibold">{crm.conversionBps != null ? `${(crm.conversionBps / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</dd><p className="text-xs text-muted">{crm.wonThisMonth} ganho(s) · {crm.lostThisMonth} perdido(s)</p></div>
+          {crm.bySource[0] && <div className="col-span-2 lg:col-span-1"><dt className="text-xs text-muted">Principal origem</dt><dd className="font-medium">{sourceLabels[crm.bySource[0].source]} <span className="text-muted">({crm.bySource[0].count})</span></dd></div>}
+        </dl>
+      </div>
+    </Card>
   );
 }

@@ -61,7 +61,7 @@ export default function PolicyPage() {
       <PageHeader title="Política de compra" description="Desconto mínimo em relação à FIPE que a loja exige para comprar um veículo." />
       {!p && <div className="mb-6"><Notice tone="warn" title="Política não configurada">Enquanto a política não for definida, as avaliações ficam como &ldquo;Aguardando avaliação&rdquo;.</Notice></div>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader
             title={p ? `Política vigente · v${p.version}` : 'Definir política'}

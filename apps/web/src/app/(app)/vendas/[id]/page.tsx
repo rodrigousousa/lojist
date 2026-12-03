@@ -36,6 +36,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
         description={
           <span className="flex flex-wrap items-center gap-2">
             <SaleStatusBadge status={s.status} />
+            {s.lead && <Link href={`/crm/${s.lead.id}`} className="text-brand hover:underline">Lead no CRM</Link>}
             <span>{s.sellerName} · {s.branch.name} · {s.completedAt ? `concluída em ${formatDate(s.completedAt, true)}` : `criada em ${formatDate(s.createdAt, true)}`}</span>
           </span>
         }
@@ -51,7 +52,7 @@ export default function SaleDetailPage({ params }: { params: Promise<{ id: strin
       {s.status === 'CANCELED' && <div className="mb-6"><Notice tone="neutral" title="Venda cancelada">{s.cancelReason} · {formatDate(s.canceledAt, true)}</Notice></div>}
       {s.status === 'PROPOSAL' && !can(PERMISSIONS.SALES_COMPLETE) && <div className="mb-6"><Notice tone="brand">Proposta registrada. A conclusão da venda é feita pela gerência.</Notice></div>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Veículo" action={<Link href={`/estoque/${s.vehicle.id}`} className="text-sm text-brand hover:underline">Abrir no estoque</Link>} />

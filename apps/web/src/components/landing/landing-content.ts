@@ -18,6 +18,7 @@ import {
   FileText,
   Handshake,
   History,
+  Kanban,
   KeyRound,
   Landmark,
   MessageCircle,
@@ -27,7 +28,6 @@ import {
   ShieldCheck,
   Smartphone,
   Users,
-  Wrench,
 } from 'lucide-react';
 
 export interface Feature {
@@ -41,6 +41,7 @@ export interface Feature {
 export const HIGHLIGHTS: Feature[] = [
   { icon: Camera, title: 'Placa pela câmera', description: 'Aponte o celular para a placa e ela é lida em segundos. Ou digite, se preferir.' },
   { icon: Percent, title: 'FIPE + política da loja', description: 'Veja na hora se o preço atende ao desconto mínimo que você definiu.' },
+  { icon: Kanban, title: 'Funil de vendas', description: 'Leads, visitas e retornos organizados, do primeiro contato à venda concluída.' },
   { icon: Repeat, title: 'Venda com troca', description: 'O carro de troca é avaliado pelo mesmo critério e entra no estoque sozinho.' },
   { icon: Coins, title: 'Comissão automática', description: 'Calculada ao concluir a venda, conforme a regra da loja ou do vendedor.' },
 ];
@@ -55,9 +56,9 @@ export const EVALUATION_STEPS = [
 
 /** Ciclo completo da operação. */
 export const CYCLE = [
+  { icon: Kanban, title: 'Atendimento', description: 'Leads, visitas e funil de vendas' },
   { icon: ClipboardCheck, title: 'Avaliação', description: 'Placa, FIPE e política de compra' },
-  { icon: Car, title: 'Compra e estoque', description: 'Entrada sem redigitar e conta a pagar ao vendedor' },
-  { icon: Wrench, title: 'Preparação', description: 'Despesas lançadas no custo de cada carro' },
+  { icon: Car, title: 'Compra e estoque', description: 'Entrada sem redigitar, conta a pagar e despesas no custo' },
   { icon: Handshake, title: 'Venda', description: 'Proposta, troca, financiamento e PIX' },
   { icon: Landmark, title: 'Financeiro', description: 'Recebíveis, pagamentos e fluxo de caixa' },
   { icon: Coins, title: 'Comissão', description: 'Gerada e paga pelo financeiro' },
@@ -105,13 +106,19 @@ export const FEATURES: Feature[] = [
     icon: BarChart3,
     title: 'Painel do proprietário',
     description: 'Os números que importam, atualizados a cada operação.',
-    points: ['Vendas e lucro do mês', 'Faturamento mensal e ranking de vendedores', 'Contas em aberto e vencidas', 'Estoque por status e resultado das avaliações'],
+    points: ['Vendas e lucro do mês', 'Faturamento mensal e ranking de vendedores', 'Funil, leads do mês e taxa de conversão', 'Contas em aberto e vencidas', 'Estoque por status e resultado das avaliações'],
+  },
+  {
+    icon: Kanban,
+    title: 'CRM e funil de vendas',
+    description: 'Nenhum interessado esquecido: cada atendimento acompanhado até a venda.',
+    points: ['Funil visual: arraste o lead de etapa', 'Ligação, WhatsApp, visitas e retornos agendados', 'Agenda com compromissos atrasados em destaque', 'Proposta gerada a partir do lead; venda concluída marca o ganho', 'Origem dos leads, motivos de perda e taxa de conversão'],
   },
   {
     icon: Contact,
     title: 'Clientes',
-    description: 'Cadastro rápido de compradores, inclusive durante a venda.',
-    points: ['Busca por nome, telefone ou CPF', 'Histórico de compras do cliente'],
+    description: 'Cadastro rápido de compradores, inclusive durante o atendimento e a venda.',
+    points: ['Busca por nome, telefone ou CPF', 'Histórico de compras e oportunidades'],
   },
   {
     icon: KeyRound,
@@ -155,7 +162,6 @@ export const TRUST: Feature[] = [
 /** Itens do roadmap divulgados como "em breve". Retire daqui quando entregar. */
 export const COMING_SOON: Feature[] = [
   { icon: Car, title: 'Dados do veículo pela placa', description: 'Marca, modelo e versão preenchidos automaticamente a partir da placa.' },
-  { icon: Users, title: 'CRM e funil de vendas', description: 'Leads, atendimentos, visitas e funil visual por vendedor.' },
   { icon: FileText, title: 'Contratos e documentos', description: 'Geração de contratos e documentos da venda.' },
   { icon: MessageCircle, title: 'Integração com WhatsApp', description: 'Atendimento e envio de propostas pelo WhatsApp.' },
   { icon: BadgeDollarSign, title: 'Conciliação e DRE', description: 'Conciliação bancária e demonstrativo de resultados.' },
@@ -167,6 +173,7 @@ export const FAQ = [
   { q: 'Como funciona a leitura da placa?', a: 'Pelo celular, você aponta a câmera para a placa e o sistema reconhece os caracteres no próprio aparelho, sem enviar a foto a terceiros. Você sempre confirma ou corrige antes de usar. Também é possível digitar ou escolher uma foto.' },
   { q: 'A avaliação diz se devo comprar o carro?', a: 'Ela mostra se o preço atende à política de compra definida pela sua loja em relação à FIPE. É uma referência objetiva para a negociação, não uma garantia de lucro nem recomendação de investimento.' },
   { q: 'De onde vem o valor FIPE?', a: 'A plataforma consulta a tabela FIPE por meio de um fornecedor de dados. Se a consulta estiver indisponível, você pode informar o valor manualmente e a avaliação registra essa origem.' },
+  { q: 'Como funciona o funil de vendas?', a: 'Cada interessado vira um lead com origem, vendedor responsável e veículo de interesse. Ligações, mensagens, visitas e retornos ficam no histórico, a agenda mostra os compromissos do dia e o lead avança de etapa até a proposta e a venda — que, ao ser concluída, marca o lead como ganho automaticamente.' },
   { q: 'Meus vendedores veem o custo dos carros?', a: 'Só se você permitir. O custo de aquisição, o lucro e o financeiro ficam ocultos para quem não tem permissão.' },
   { q: 'Funciona para lojas com mais de uma unidade?', a: 'Sim. Você cadastra filiais, define quem acessa cada uma e transfere veículos entre elas.' },
 ];

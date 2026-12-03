@@ -205,7 +205,7 @@ export function EvaluationForm({ existing }: { existing?: Evaluation }) {
   const plateConfigured = status.data?.plate.configured;
 
   return (
-    <div className="grid gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
+    <div className="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       {scanning && (
         <PlateScanner
           onClose={() => setScanning(false)}

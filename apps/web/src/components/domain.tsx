@@ -126,3 +126,36 @@ export function EntryStatusBadge({ status, overdue }: { status: 'OPEN' | 'PAID' 
   if (status === 'CANCELED') return <Badge>Cancelado</Badge>;
   return overdue ? <Badge tone="bad">Vencido</Badge> : <Badge tone="warn">Em aberto</Badge>;
 }
+
+const STAGE_TONES = { NEW: 'neutral', IN_SERVICE: 'brand', VISIT_SCHEDULED: 'brand', PROPOSAL: 'warn', NEGOTIATION: 'warn', WON: 'ok', LOST: 'bad' } as const;
+export function LeadStageBadge({ stage }: { stage: keyof typeof STAGE_TONES }) {
+  const labels = { NEW: 'Novo lead', IN_SERVICE: 'Em atendimento', VISIT_SCHEDULED: 'Visita agendada', PROPOSAL: 'Proposta', NEGOTIATION: 'Negociação', WON: 'Venda concluída', LOST: 'Perdida' };
+  return <Badge tone={STAGE_TONES[stage]}>{labels[stage]}</Badge>;
+}
+
+/** Link de WhatsApp a partir do telefone salvo (somente dígitos, DDD incluso). */
+export function whatsappUrl(phone: string | null | undefined, text?: string) {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  const full = digits.length <= 11 ? `55${digits}` : digits;
+  return `https://wa.me/${full}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
+/** "há 3 dias", "em 2 h" — tempo relativo curto em pt-BR. */
+export function relativeTime(iso: string | null | undefined) {
+  if (!iso) return '—';
+  const diff = new Date(iso).getTime() - Date.now();
+  const abs = Math.abs(diff);
+  const rtf = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+  if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), 'minute');
+  if (abs < 86_400_000) return rtf.format(Math.round(diff / 3_600_000), 'hour');
+  return rtf.format(Math.round(diff / 86_400_000), 'day');
+}
+
+/** Valor para <input type="datetime-local"> no horário local. */
+export function dateTimeInput(offsetHours = 0) {
+  const d = new Date(Date.now() + offsetHours * 3_600_000);
+  d.setMinutes(0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

@@ -41,7 +41,7 @@ export default function CompanyPage() {
   return (
     <>
       <PageHeader title="Empresa" description="Dados cadastrais e assinatura." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardHeader title="Dados cadastrais" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">

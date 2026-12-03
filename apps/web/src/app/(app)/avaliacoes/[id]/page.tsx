@@ -48,7 +48,7 @@ export default function EvaluationDetailPage({ params }: { params: Promise<{ id:
         actions={!e.vehicleId && <Link href={`/avaliacoes/${e.id}/editar`}><Button variant="secondary"><Pencil className="size-4" /> Atualizar negociação</Button></Link>}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Dados do veículo" action={<SourceBadge source={e.vehicleDataSource} />} />

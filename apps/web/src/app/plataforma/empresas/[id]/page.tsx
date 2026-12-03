@@ -53,7 +53,7 @@ export default function CompanyDetail({ params }: { params: Promise<{ id: string
         description={<span className="flex items-center gap-2"><Badge tone={statusTone(data.status)}>{COMPANY_STATUS_LABELS[data.status]}</Badge> Plano {data.plan.name} · cliente desde {formatDate(data.createdAt)}</span>}
       />
       {msg && <div className="mb-6"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title={`Usuários (${data.users.length} de ${data.plan.maxUsers})`} />

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { BadgeDollarSign, BarChart3, Building2, Car, ClipboardCheck, Coins, Contact, Handshake, History, KeyRound, Landmark, LogOut, Menu, Percent, Plus, Store, Users, X, type LucideIcon } from 'lucide-react';
+import { BadgeDollarSign, BarChart3, Building2, Car, ClipboardCheck, Coins, Contact, Handshake, History, Kanban, KeyRound, Landmark, LogOut, Menu, Percent, Plus, Store, Users, X, type LucideIcon } from 'lucide-react';
 import { PERMISSIONS, type Permission } from '@lojist/shared';
 import { useAuth } from '@/lib/auth';
 import { ThemeToggle } from '@/lib/theme';
@@ -22,6 +22,7 @@ const MAIN: NavItem[] = [
   { href: '/painel', label: 'Painel', icon: BarChart3, permission: PERMISSIONS.DASHBOARD_VIEW },
   { href: '/avaliacoes', label: 'Avaliações', icon: ClipboardCheck, permission: PERMISSIONS.EVALUATIONS_CREATE },
   { href: '/estoque', label: 'Estoque', icon: Car, permission: PERMISSIONS.INVENTORY_VIEW },
+  { href: '/crm', label: 'CRM e funil', icon: Kanban, permission: PERMISSIONS.CRM_ACCESS },
   { href: '/vendas', label: 'Vendas', icon: Handshake, permission: PERMISSIONS.SALES_CREATE },
   { href: '/clientes', label: 'Clientes', icon: Contact, permission: PERMISSIONS.CUSTOMERS_VIEW },
   { href: '/financeiro', label: 'Financeiro', icon: Landmark, permission: PERMISSIONS.FINANCE_VIEW },

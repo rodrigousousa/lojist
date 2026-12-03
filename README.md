@@ -18,10 +18,11 @@ O diferencial do produto é a **avaliação inteligente de compra**: identifica�
 | Vendas (proposta, troca, financiamento, conclusão, cancelamento) | ✅ Entregue |
 | Financeiro (contas, parcelas, baixa, fluxo de caixa) | ✅ Entregue |
 | Comissões (regras, cálculo automático, pagamento) | ✅ Entregue |
-| Clientes | 🟡 Cadastro (funil de CRM na próxima etapa) |
+| CRM e funil de vendas (leads, interações, agenda, conversão) | ✅ Entregue |
+| Clientes | ✅ Entregue |
 | Dashboard | ✅ Vendas, lucro, contas, ranking, estoque e avaliações |
 | Auditoria | ✅ Entregue |
-| CRM (funil, interações), documentos/contratos, ordens de serviço | ⏳ Próximas etapas |
+| Documentos/contratos, ordens de serviço, WhatsApp integrado | ⏳ Próximas etapas |
 | Aplicativo mobile (Expo) | ⏳ Web já é responsiva; API pronta para mobile |
 
 Detalhes em [`docs/ROADMAP.md`](docs/ROADMAP.md).
