@@ -72,6 +72,10 @@ pnpm --filter @lojist/api test      # unitários + e2e (exige PostgreSQL; usa o 
 
 Os testes e2e cobrem isolamento entre empresas, permissões e anti-escalada de privilégio, versionamento da política, conversão de avaliação em estoque, bloqueio por assinatura e rotação de sessão. O banco de teste é definido por `TEST_DATABASE_URL` (padrão `postgresql://lojist:lojist@localhost:5432/lojist_test`).
 
+## Publicar (gratuito)
+
+Passo a passo para colocar no ar com Neon (banco), Render (API) e Vercel (site): [`docs/PUBLICAR.md`](docs/PUBLICAR.md).
+
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md)
