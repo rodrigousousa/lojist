@@ -1,0 +1,14 @@
+node_modules
+dist
+.next
+.env
+.env.*
+!.env.example
+coverage
+*.log
+.turbo
+apps/api/uploads
+next-env.d.ts
+*.tsbuildinfo
+apps/web/public/ocr
+.neon

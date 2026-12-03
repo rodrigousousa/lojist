@@ -1,0 +1,49 @@
+# Blueprint do Render: cria a API do Lojist no plano gratuito.
+# Render → New → Blueprint → escolha este repositório.
+services:
+  - type: web
+    name: lojist-api
+    runtime: node
+    plan: free
+    region: virginia # mais próxima do banco Neon em São Paulo (sa-east-1)
+    branch: claude/lojist-project-continue-79aijt
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @lojist/shared build &&
+      pnpm --filter @lojist/api prisma:generate &&
+      pnpm --filter @lojist/api build
+    # Aplica migrações, garante planos e Super Admin (idempotente) e inicia.
+    startCommand: >-
+      cd apps/api &&
+      npx prisma migrate deploy &&
+      pnpm seed &&
+      NODE_ENV=production node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false # Neon: connection string COM pooling (hostname com -pooler)
+      - key: DATABASE_URL_UNPOOLED
+        sync: false # Neon: connection string DIRETA (sem -pooler), usada nas migrações
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        sync: false # endereço do site no Vercel, ex.: https://lojist.vercel.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: FIPE_PROVIDER
+        value: parallelum
+      - key: PLATE_PROVIDER
+        value: none
+      - key: STORAGE_DRIVER
+        value: local
+      - key: SEED_SUPERADMIN_EMAIL
+        sync: false
+      - key: SEED_SUPERADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO
+        value: "true"
