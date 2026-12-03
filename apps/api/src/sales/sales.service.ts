@@ -10,6 +10,7 @@ import { paginate } from '../common/pagination';
 import { FinanceService, startOfToday } from '../finance/finance.service';
 import { CommissionsService } from '../commissions/commissions.service';
 import { EvaluationsService } from '../evaluations/evaluations.service';
+import { LeadsService } from '../leads/leads.service';
 
 type ListQuery = z.infer<typeof saleListQuerySchema>;
 
@@ -33,6 +34,7 @@ export class SalesService {
     private readonly finance: FinanceService,
     private readonly commissions: CommissionsService,
     private readonly evaluations: EvaluationsService,
+    private readonly leads: LeadsService,
   ) {}
 
   private get db() {
@@ -95,6 +97,8 @@ export class SalesService {
   }
 
   async create(user: AuthenticatedUser, input: SaleInput) {
+    const lead = input.leadId ? await this.leads.assertLeadForSale(user, input.leadId) : null;
+    if (lead && !input.customerId) input = { ...input, customerId: lead.customerId };
     const { vehicle, seller } = await this.validate(user, input);
     const companyId = user.companyId!;
     return this.tenant.transaction(async (tx) => {
@@ -107,6 +111,7 @@ export class SalesService {
           branchId: vehicle.branchId,
           vehicleId: vehicle.id,
           customerId: input.customerId ?? null,
+          leadId: lead?.id ?? null,
           sellerId: seller.id,
           sellerName: seller.name,
           priceCents: input.priceCents,
@@ -116,6 +121,7 @@ export class SalesService {
           payments: { create: this.paymentRows(companyId, input) },
         },
       });
+      if (lead) await this.leads.onSaleEvent(tx, user, lead.id, 'proposal', sale.number);
       await this.audit.log({ action: 'sale.proposal_created', entity: 'Sale', entityId: sale.id, after: { number: sale.number, vehicleId: vehicle.id, priceCents: sale.priceCents, seller: seller.name } }, tx);
       return sale;
     });
@@ -213,6 +219,7 @@ export class SalesService {
           data: { status: 'CANCELED', canceledAt: completedAt, cancelReason: `Veículo vendido na venda nº ${sale.number}.` },
         });
 
+        if (sale.leadId) await this.leads.onSaleEvent(tx, user, sale.leadId, 'completed', sale.number);
         await this.audit.log(
           { action: 'sale.completed', entity: 'Sale', entityId: id, after: { number: sale.number, vehicleId: sale.vehicleId, priceCents: sale.priceCents, customer: sale.customer!.name, seller: sale.sellerName, grossProfitCents: updated.grossProfitCents } },
           tx,
@@ -267,6 +274,7 @@ export class SalesService {
       }
       await tx.financialEntry.updateMany({ where: { saleId: id, status: 'OPEN' }, data: { status: 'CANCELED' } });
       await tx.commission.updateMany({ where: { saleId: id, status: 'PENDING' }, data: { status: 'CANCELED' } });
+      if (sale.leadId) await this.leads.onSaleEvent(tx, user, sale.leadId, 'canceled', sale.number);
       const paidEntries = await tx.financialEntry.count({ where: { saleId: id, status: 'PAID' } });
       await this.audit.log({ action: 'sale.canceled', entity: 'Sale', entityId: id, after: { number: sale.number, reason, paidEntries } }, tx);
       return { paidEntries };
@@ -317,6 +325,7 @@ export class SalesService {
         branch: { select: { id: true, name: true } },
         vehicle: { select: { id: true, brand: true, model: true, version: true, yearModel: true, plate: true, status: true, listPriceCents: true, acquisitionCents: true, fipeValueCents: true } },
         customer: true,
+        lead: { select: { id: true, stage: true, source: true } },
         payments: { include: { tradeInVehicle: { select: { id: true, brand: true, model: true, plate: true } } } },
         financialEntries: { orderBy: [{ dueDate: 'asc' }], select: { id: true, type: true, description: true, amountCents: true, dueDate: true, status: true, paidAt: true } },
         commissions: { select: { id: true, userId: true, userName: true, type: true, valueBps: true, valueCents: true, baseCents: true, amountCents: true, status: true } },

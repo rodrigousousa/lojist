@@ -118,3 +118,56 @@ export const SYSTEM_FINANCIAL_CATEGORIES = [
   { key: 'marketing', name: 'Marketing e anúncios', type: 'PAYABLE' },
   { key: 'taxes', name: 'Impostos e taxas', type: 'PAYABLE' },
 ] as const;
+
+// ---------- CRM ----------
+export const LEAD_STAGES = ['NEW', 'IN_SERVICE', 'VISIT_SCHEDULED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] as const;
+export type LeadStage = (typeof LEAD_STAGES)[number];
+export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
+  NEW: 'Novo lead',
+  IN_SERVICE: 'Em atendimento',
+  VISIT_SCHEDULED: 'Visita agendada',
+  PROPOSAL: 'Proposta',
+  NEGOTIATION: 'Negociação',
+  WON: 'Venda concluída',
+  LOST: 'Perdida',
+};
+/** Etapas abertas do funil, na ordem do quadro. */
+export const OPEN_LEAD_STAGES: LeadStage[] = ['NEW', 'IN_SERVICE', 'VISIT_SCHEDULED', 'PROPOSAL', 'NEGOTIATION'];
+
+export const LEAD_SOURCES = ['WALK_IN', 'PHONE', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'WEBSITE', 'MARKETPLACE', 'REFERRAL', 'RETURNING', 'OTHER'] as const;
+export type LeadSource = (typeof LEAD_SOURCES)[number];
+export const LEAD_SOURCE_LABELS: Record<LeadSource, string> = {
+  WALK_IN: 'Visita à loja',
+  PHONE: 'Telefone',
+  WHATSAPP: 'WhatsApp',
+  INSTAGRAM: 'Instagram',
+  FACEBOOK: 'Facebook',
+  WEBSITE: 'Site',
+  MARKETPLACE: 'Portal de anúncios',
+  REFERRAL: 'Indicação',
+  RETURNING: 'Cliente da loja',
+  OTHER: 'Outro',
+};
+
+export const INTERACTION_TYPES = ['NOTE', 'CALL', 'WHATSAPP', 'EMAIL', 'VISIT', 'TASK', 'STAGE_CHANGE', 'SYSTEM'] as const;
+export type InteractionType = (typeof INTERACTION_TYPES)[number];
+export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
+  NOTE: 'Anotação',
+  CALL: 'Ligação',
+  WHATSAPP: 'WhatsApp',
+  EMAIL: 'E-mail',
+  VISIT: 'Visita',
+  TASK: 'Retorno agendado',
+  STAGE_CHANGE: 'Mudança de etapa',
+  SYSTEM: 'Sistema',
+};
+
+export const LOST_REASONS = [
+  'Comprou em outra loja',
+  'Preço acima do esperado',
+  'Financiamento não aprovado',
+  'Desistiu da compra',
+  'Veículo já vendido',
+  'Sem retorno do cliente',
+  'Avaliação da troca abaixo do esperado',
+] as const;

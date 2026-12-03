@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { ALL_PERMISSIONS } from './permissions';
 import {
   COMPANY_STATUSES,
+  LEAD_SOURCES,
+  LEAD_STAGES,
   PAYMENT_METHODS,
   FUEL_TYPES,
   TRANSMISSIONS,
@@ -313,6 +315,7 @@ export type SalePaymentInput = z.infer<typeof salePaymentSchema>;
 
 export const saleSchema = z.object({
   vehicleId: id,
+  leadId: id.nullish(),
   customerId: id.nullish(),
   sellerId: id.nullish(),
   priceCents: cents.refine((v) => v > 0, 'Informe o preço de venda.'),
@@ -426,3 +429,80 @@ export const commissionListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+// ---------- CRM ----------
+export const leadSchema = z
+  .object({
+    customerId: id.nullish(),
+    /** Cadastro rápido do cliente quando ainda não existe. */
+    customer: z
+      .object({
+        name: trimmed(120).min(2, 'Informe o nome do cliente.'),
+        phone: optionalText(30),
+        email: z.string().trim().toLowerCase().email('E-mail inválido.').nullish().or(z.literal('').transform(() => null)),
+      })
+      .nullish(),
+    source: z.enum(LEAD_SOURCES).default('OTHER'),
+    branchId: id.nullish(),
+    assignedToId: id.nullish(),
+    vehicleId: id.nullish(),
+    interest: optionalText(300),
+    budgetCents: optionalCents,
+    hasTradeIn: z.boolean().default(false),
+    nextActionAt: z.coerce.date().nullish(),
+    notes: optionalText(2000),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.customerId && !v.customer) ctx.addIssue({ code: 'custom', path: ['customer', 'name'], message: 'Selecione ou cadastre o cliente.' });
+  });
+export type LeadInput = z.infer<typeof leadSchema>;
+
+export const updateLeadSchema = z.object({
+  source: z.enum(LEAD_SOURCES).optional(),
+  branchId: id.nullish(),
+  assignedToId: id.nullish(),
+  vehicleId: id.nullish(),
+  interest: optionalText(300),
+  budgetCents: optionalCents,
+  hasTradeIn: z.boolean().optional(),
+  nextActionAt: z.coerce.date().nullish(),
+});
+
+export const moveLeadSchema = z
+  .object({
+    stage: z.enum(LEAD_STAGES),
+    lostReason: optionalText(300),
+    note: optionalText(1000),
+  })
+  .superRefine((v, ctx) => {
+    if (v.stage === 'LOST' && !v.lostReason) ctx.addIssue({ code: 'custom', path: ['lostReason'], message: 'Informe o motivo da perda.' });
+    if (v.stage === 'WON') ctx.addIssue({ code: 'custom', path: ['stage'], message: 'A etapa "Venda concluída" é marcada automaticamente ao concluir a venda.' });
+  });
+
+export const leadInteractionSchema = z
+  .object({
+    type: z.enum(['NOTE', 'CALL', 'WHATSAPP', 'EMAIL', 'VISIT', 'TASK']),
+    content: optionalText(2000),
+    scheduledAt: z.coerce.date().nullish(),
+  })
+  .superRefine((v, ctx) => {
+    if ((v.type === 'VISIT' || v.type === 'TASK') && !v.scheduledAt) ctx.addIssue({ code: 'custom', path: ['scheduledAt'], message: 'Informe a data e o horário.' });
+    if (v.type !== 'VISIT' && v.type !== 'TASK' && !v.content) ctx.addIssue({ code: 'custom', path: ['content'], message: 'Descreva o contato.' });
+  });
+
+export const leadListQuerySchema = z.object({
+  stage: z.enum(LEAD_STAGES).optional(),
+  assignedToId: id.optional(),
+  source: z.enum(LEAD_SOURCES).optional(),
+  search: z.string().trim().max(60).optional(),
+  /** Inclui ganhos/perdidos dos últimos N dias no quadro. */
+  closedDays: z.coerce.number().int().min(0).max(365).default(30),
+});
+
+export const agendaQuerySchema = z.object({
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  includeDone: z.coerce.boolean().default(false),
+});
+
+export const interactionDoneSchema = z.object({ done: z.boolean() });

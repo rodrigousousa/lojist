@@ -6,6 +6,7 @@ import { AuthenticatedUser } from '../common/request-context';
 import { TenantPrisma } from '../prisma/tenant-prisma.service';
 import { branchFilter } from '../common/branch-scope';
 import { FinanceService } from '../finance/finance.service';
+import { LeadsService } from '../leads/leads.service';
 
 const IN_STOCK = ['NEGOTIATING', 'AWAITING_DOCUMENTS', 'PREPARING', 'AVAILABLE', 'RESERVED'] as const;
 
@@ -21,6 +22,7 @@ export class DashboardController {
   constructor(
     private readonly tenant: TenantPrisma,
     private readonly finance: FinanceService,
+    private readonly leads: LeadsService,
   ) {}
 
   @RequirePermissions(PERMISSIONS.DASHBOARD_VIEW)
@@ -73,6 +75,7 @@ export class DashboardController {
       if (m.grossProfitCents !== null) m.grossProfitCents += s.grossProfitCents ?? 0;
     }
     const finance = user.permissions.includes(PERMISSIONS.FINANCE_VIEW) ? await this.finance.summary(user) : null;
+    const crm = user.permissions.includes(PERMISSIONS.CRM_ACCESS) ? await this.leads.metrics(user) : null;
     const statusCount = Object.fromEntries(byStatus.map((s) => [s.status, s._count]));
     const evalCount = Object.fromEntries(evalByResult.map((r) => [r.result, r._count]));
     return {
@@ -92,6 +95,7 @@ export class DashboardController {
         ranking: ranking.map((r) => ({ sellerId: r.sellerId, sellerName: r.sellerName, count: r._count, revenueCents: r._sum.priceCents ?? 0 })),
       },
       finance,
+      crm,
       evaluations: {
         total: Object.values(evalCount).reduce((a, b) => a + b, 0),
         thisMonth: evalThisMonth,

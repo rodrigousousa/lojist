@@ -33,6 +33,11 @@ export const PERMISSIONS = {
   CUSTOMERS_VIEW: 'customers.view',
   CUSTOMERS_MANAGE: 'customers.manage',
 
+  // CRM
+  CRM_ACCESS: 'crm.access',
+  CRM_VIEW_ALL: 'crm.view_all',
+  CRM_ASSIGN: 'crm.assign',
+
   // Vendas
   SALES_CREATE: 'sales.create',
   SALES_VIEW_ALL: 'sales.view_all',
@@ -107,6 +112,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    module: 'CRM',
+    permissions: [
+      { key: PERMISSIONS.CRM_ACCESS, label: 'Atender leads e usar o funil de vendas' },
+      { key: PERMISSIONS.CRM_VIEW_ALL, label: 'Ver leads de toda a equipe' },
+      { key: PERMISSIONS.CRM_ASSIGN, label: 'Distribuir leads entre vendedores' },
+    ],
+  },
+  {
     module: 'Vendas',
     permissions: [
       { key: PERMISSIONS.SALES_CREATE, label: 'Registrar propostas de venda' },
@@ -174,6 +187,9 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       PERMISSIONS.INVENTORY_TRANSFER,
       PERMISSIONS.CUSTOMERS_VIEW,
       PERMISSIONS.CUSTOMERS_MANAGE,
+      PERMISSIONS.CRM_ACCESS,
+      PERMISSIONS.CRM_VIEW_ALL,
+      PERMISSIONS.CRM_ASSIGN,
       PERMISSIONS.SALES_CREATE,
       PERMISSIONS.SALES_VIEW_ALL,
       PERMISSIONS.SALES_COMPLETE,
@@ -190,6 +206,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       PERMISSIONS.INVENTORY_VIEW,
       PERMISSIONS.CUSTOMERS_VIEW,
       PERMISSIONS.CUSTOMERS_MANAGE,
+      PERMISSIONS.CRM_ACCESS,
       PERMISSIONS.SALES_CREATE,
       PERMISSIONS.DASHBOARD_VIEW,
     ],

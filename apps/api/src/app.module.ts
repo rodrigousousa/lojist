@@ -27,6 +27,7 @@ import { FinanceModule } from './finance/finance.module';
 import { CommissionsModule } from './commissions/commissions.module';
 import { CustomersModule } from './customers/customers.module';
 import { SalesModule } from './sales/sales.module';
+import { LeadsModule } from './leads/leads.module';
 import { Global } from '@nestjs/common';
 
 @Global()
@@ -72,6 +73,7 @@ class ConfigModule {}
     CommissionsModule,
     CustomersModule,
     SalesModule,
+    LeadsModule,
   ],
   controllers: [HealthController],
   providers: [

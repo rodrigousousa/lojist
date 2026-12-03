@@ -79,6 +79,7 @@ model Company {
   commissionRules     CommissionRule[]
   commissions         Commission[]
   saleSeq             Int                 @default(0)
+  leads               Lead[]
 }
 
 // ======================================================================
@@ -104,6 +105,7 @@ model Branch {
   evaluations      VehicleEvaluation[]
   sales            Sale[]
   financialEntries FinancialEntry[]
+  leads            Lead[]
 
   @@index([companyId])
 }
@@ -373,6 +375,7 @@ model Vehicle {
   sales            Sale[]             @relation("SaleVehicle")
   financialEntries FinancialEntry[]
   tradeInPayment   SalePayment?       @relation("TradeInVehicle")
+  leads            Lead[]
 
   @@index([companyId, status])
   @@index([companyId, branchId])
@@ -427,6 +430,7 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   sales       Sale[]
+  leads       Lead[]
 
   @@index([companyId, name])
   @@index([companyId, document])
@@ -487,6 +491,8 @@ model Sale {
   payments         SalePayment[]
   financialEntries FinancialEntry[]
   commissions      Commission[]
+  lead             Lead?            @relation(fields: [leadId], references: [id])
+  leadId           String?
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -634,4 +640,98 @@ model Commission {
   createdAt        DateTime         @default(now())
 
   @@index([companyId, userId, status])
+}
+
+// ======================================================================
+// CRM — oportunidades (leads) e funil de vendas
+// ======================================================================
+
+enum LeadStage {
+  NEW // Novo lead
+  IN_SERVICE // Em atendimento
+  VISIT_SCHEDULED // Visita agendada
+  PROPOSAL // Proposta
+  NEGOTIATION // Negociação
+  WON // Venda concluída
+  LOST // Perdida
+}
+
+enum LeadSource {
+  WALK_IN
+  PHONE
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+  WEBSITE
+  MARKETPLACE
+  REFERRAL
+  RETURNING
+  OTHER
+}
+
+model Lead {
+  id                String     @id @default(cuid())
+  companyId         String
+  company           Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branchId          String?
+  branch            Branch?    @relation(fields: [branchId], references: [id])
+  customerId        String
+  customer          Customer   @relation(fields: [customerId], references: [id])
+  stage             LeadStage  @default(NEW)
+  source            LeadSource @default(OTHER)
+  assignedToId      String?
+  assignedToName    String?
+  vehicleId         String? // veículo do estoque de interesse
+  vehicle           Vehicle?   @relation(fields: [vehicleId], references: [id])
+  interest          String? // interesse descrito: "SUV automático até 120 mil"
+  budgetCents       Int?
+  hasTradeIn        Boolean    @default(false)
+  nextActionAt      DateTime? // próximo retorno / visita
+  lastInteractionAt DateTime?
+  stageChangedAt    DateTime   @default(now())
+  lostReason        String?
+  wonAt             DateTime?
+  lostAt            DateTime?
+  createdById       String
+  createdByName     String
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  interactions LeadInteraction[]
+  sales        Sale[]
+
+  @@index([companyId, stage])
+  @@index([companyId, assignedToId])
+  @@index([companyId, nextActionAt])
+  @@index([companyId, createdAt])
+}
+
+enum InteractionType {
+  NOTE
+  CALL
+  WHATSAPP
+  EMAIL
+  VISIT
+  TASK
+  STAGE_CHANGE
+  SYSTEM
+}
+
+model LeadInteraction {
+  id          String          @id @default(cuid())
+  companyId   String
+  leadId      String
+  lead        Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type        InteractionType
+  content     String?
+  scheduledAt DateTime? // visitas e tarefas agendadas
+  done        Boolean         @default(false)
+  doneAt      DateTime?
+  data        Json?
+  userId      String
+  userName    String
+  createdAt   DateTime        @default(now())
+
+  @@index([companyId, leadId, createdAt])
+  @@index([companyId, scheduledAt])
 }
