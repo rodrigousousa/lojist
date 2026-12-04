@@ -14,10 +14,11 @@ services:
       pnpm --filter @lojist/api prisma:generate &&
       pnpm --filter @lojist/api build
     # Aplica migrações, garante planos e Super Admin (idempotente) e inicia.
+    # Uma falha no seed fica registrada nos logs, mas não impede a API de subir.
     startCommand: >-
       cd apps/api &&
       npx prisma migrate deploy &&
-      pnpm seed &&
+      (pnpm seed || echo "AVISO: seed falhou; a API vai iniciar mesmo assim.") &&
       NODE_ENV=production node dist/main.js
     healthCheckPath: /api/health
     envVars:

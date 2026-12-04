@@ -40,7 +40,12 @@ async function main() {
 }
 
 async function seedDemo() {
-  if (await prisma.company.findFirst({ where: { name: 'Demo Seminovos' } })) {
+  // A loja de demonstração pode ter sido renomeada nas configurações: além do
+  // nome, verifica se algum usuário de demonstração já existe.
+  const existente =
+    (await prisma.company.findFirst({ where: { name: 'Demo Seminovos' } })) ??
+    (await prisma.user.findFirst({ where: { email: { endsWith: '@demo.lojist.app' } } }));
+  if (existente) {
     console.log('Empresa de demonstração já existe.');
     return;
   }
